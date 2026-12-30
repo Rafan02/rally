@@ -4,7 +4,7 @@ const canvas=$('#c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}
 catch(e){$('#sub').textContent='This browser could not start 3D graphics (WebGL). Turn on hardware acceleration or try another browser.';$('#opts').hidden=$('#bGo').hidden=true;throw e}
-let ratio=Math.min(devicePixelRatio,1.75);renderer.setPixelRatio(ratio);
+let scale=1; // lowered by adapt() when frames run slow
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d12);scene.fog=new THREE.Fog(0x0a0d12,7,17);
@@ -127,7 +127,7 @@ function draw(dt){
  }
  goalDisc.visible=!demo&&(cfg.mode===2||cfg.mode===3&&lesson.i===1)&&state!=='end';goalDisc.position.set(target.x,TH+.004,target.z);
  $('#bReplay').hidden=!(mode==='play'&&!demo&&!net&&(replay||tape.length>30&&(state==='over'||state==='serve')));
- $('#bReplay').textContent=replay?'Skip (R)':'Replay (R)';
+ const label=replay?'Skip (R)':'Replay (R)';if($('#bReplay').textContent!==label)$('#bReplay').textContent=label;
  $('#app').classList.toggle('cine',!!replay);
  padMeshes.forEach((g,i)=>{
   const pd=pads[i],d=side(i),lean=clamp((pd.p.x)*1.6*d,-1,1),s=Math.sin(pd.swing*Math.PI);
@@ -178,7 +178,10 @@ function planReplay(){
 function startReplay(){if(replay||$('#bReplay').hidden)return;replay=planReplay();trailClear();say('Replay')}
 function endReplay(){replay=null;hush();trailClear();say('')}
 function resize(){
- const w=canvas.clientWidth||1,h=canvas.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;
+ const w=canvas.clientWidth||1,h=canvas.clientHeight||1,g=cfg.gfx; // 0 auto, 1 sharp, 2 fast
+ renderer.setPixelRatio(g===2?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,g===1?2:1.5,Math.sqrt((g===1?5e6:2.1e6)/(w*h)))*scale);
+ sun.castShadow=g===1||g===0&&scale>.6;
+ renderer.setSize(w,h,false);camera.aspect=w/h;
  // keep the court's width in view on narrow screens
  camera.fov=camera.aspect<1.3?Math.min(75,2*Math.atan(Math.tan(21*Math.PI/180)*Math.pow(1.3/camera.aspect,.8))*180/Math.PI):42;
  camera.updateProjectionMatrix();

@@ -73,7 +73,7 @@ $('#bCam').onclick=e=>{nextCam();e.target.blur()};$('#bSound').onclick=e=>{toggl
 soundIcon();
 document.querySelectorAll('.seg').forEach(seg=>{
  const key=seg.dataset.key,paint=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg[key]));
- seg.onclick=e=>{if(e.target.dataset.v===undefined)return;cfg[key]=+e.target.dataset.v;save();paint();options()};paint();
+ seg.onclick=e=>{if(e.target.dataset.v===undefined)return;cfg[key]=+e.target.dataset.v;save();paint();options();if(key==='gfx'){scale=1;resize()}};paint();
 });
 
 // pointer: x places the paddle across, y moves it toward or away from the net
@@ -104,10 +104,13 @@ for(const b of document.querySelectorAll('#shots button')){
  const set=on=>{shot.touch=on?+b.dataset.shot:0;b.classList.toggle('held',on)};
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=()=>set(false);
 }
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='z'||k==='x')shot.key=0});
+addEventListener('keyup',e=>{const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();keys.delete(k);if(k==='z'||k==='x')shot.key=0});
 addEventListener('blur',()=>{keys.clear();shot={mouse:0,key:0,touch:0}});
 addEventListener('keydown',e=>{
- const k=e.key.toLowerCase();
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase(); // by position, so a non-English layout still works
+ if(/^([pcmfrzxwasd]|arrow\w+)$/.test(k)||(k===' '&&mode==='play'))e.preventDefault();
+ if(e.repeat&&/^[pcmfr]$|^escape$/.test(k))return;
  if(k==='p'||k==='escape'){mode==='pause'?start():pause()}
  else if(k==='c')nextCam();
  else if(k==='m')toggleSound();
@@ -117,6 +120,8 @@ addEventListener('keydown',e=>{
  else if(mode==='play'&&/^(arrow|[wasd]$)/.test(k)){e.preventDefault();keys.add(k)}
  else if(k===' '&&mode==='play'){e.preventDefault();if(server===0&&!replay)serve()}
 });
+// a mouse gesture or stray shortcut must not throw away a match
+addEventListener('beforeunload',e=>{if(mode==='play'||mode==='pause'||mode==='break'){e.preventDefault();e.returnValue=''}});
 function fullscreen(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})}
 function options(){
  repaint();$('#matchOpts').hidden=cfg.mode!==0;

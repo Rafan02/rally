@@ -121,3 +121,8 @@ button{border-radius:10px}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 @view-transition{navigation:auto}
 .home{color:var(--dim);text-decoration:none;font-size:13px;align-self:flex-start}.home:hover,.home:focus-visible{color:var(--fg)}
+@keyframes menu-in{from{opacity:0;transform:translateY(14px)}}
+.screen:not([hidden]) .card{animation:menu-in .35s cubic-bezier(.2,.8,.2,1)}
+.panel:not([hidden]){animation:menu-in .25s ease-out}
+button:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.screen .card,.panel{animation:none!important}}

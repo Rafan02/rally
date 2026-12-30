@@ -77,7 +77,7 @@ function events(list){
 function applySnapshot(m){
  if(!nums(m.b,9)||!nums(m.a,3)||!nums(m.c,3)||!nums(m.sw,2)||!nums(m.n,18))return;
  const [x,y,z,vx,vy,vz,wx,wy,wz]=m.b,[s0,s1,g0,g1,sv,hit,lg,ra,spd,spin,ts,isv,level,speed,assist,pts,best,first]=m.n;
- ball.p.set(-x,y,-z);ball.v.set(-vx,vy,-vz);ball.w.set(-wx,wy,-wz);
+ const at=V(-x,y,-z);if(state===m.st&&ball.p.distanceToSquared(at)<.09)ball.p.lerp(at,.35);else ball.p.copy(at);ball.v.set(-vx,vy,-vz);ball.w.set(-wx,wy,-wz);
  const scored=score[0]!==s1||score[1]!==s0||games[0]!==g1||games[1]!==g0||server!==1-sv||state!==m.st;
  score=[s1,s0];games=[g1,g0];server=1-sv;hitter=1-hit;legal=lg;rally=ra;lastSpeed=spd;lastSpin=spin;toss=ts<0?null:ts;isServe=!!isv;firstServer=1-first;
  Object.assign(cfg,{level:LEVELS[level]?level:1,speed:clamp(speed,.5,1),assist,points:pts,best});
