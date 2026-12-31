@@ -40,6 +40,7 @@ function newMatch(isDemo){
 function tabs(t){
  for(const b of document.querySelectorAll('.tabs button')){const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);$('#p-'+b.dataset.tab).hidden=!on}
  if(t==='rec')records();
+ $('#bGo').hidden=t==='net'&&mode==='menu';
 }
 function list(el,rows){el.textContent='';for(const [k,v] of rows){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;el.append(a,b)}}
 function records(){list($('#records'),[['Matches won',rec.wins+' of '+rec.matches],['Longest rally',rec.rally+' shots'],['Fastest ball',rec.speed+' km/h'],['Targets best',rec.target+' points']])}

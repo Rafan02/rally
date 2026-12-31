@@ -21,7 +21,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 resize();camera.position.set(2.1,1.75,2.9);newMatch(true);options();tabs('play');$('#fps').hidden=!cfg.fps;
-const invite=location.hash.match(/room=([A-Za-z0-9]{5})$/);if(invite){$('#code').value=invite[1].toUpperCase();tabs('net');status('Press Join room to play.')}
+const invite=location.hash.match(/room=([A-Za-z0-9]{5})$/);if(invite){$('#code').value=invite[1].toUpperCase();tabs('net');status('Press Join to play.')}
 if(location.hash==='#online')tabs('net');
 if(location.hash==='#learn'){cfg.mode=3;options();document.querySelector('.seg[data-key=mode] [data-v="3"]').click()}
 // a hidden tab stops animation frames; keep the host's match running for the friend

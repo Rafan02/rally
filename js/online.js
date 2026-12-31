@@ -2,14 +2,23 @@
 /* ---------- online: peer to peer, the room creator runs the game ---------- */
 // shortcut: no lag compensation or TURN relay; add them if friends on far or strict networks struggle
 const PEER_SRC='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',ROOM='rally-tt-';
-const status=t=>$('#netStatus').textContent=t;
+const status=(t,busy)=>{const e=$('#netStatus');e.textContent=t;e.classList.toggle('busy',!!busy);$('#bHost').disabled=!!busy;codeSync(busy)};
+const codeSync=busy=>$('#bJoin').disabled=!!busy||$('#code').value.trim().length!==5;
+// no code: the create/join view; with a code: the hosted room
+function netView(code){
+ $('#netHome').hidden=!!code;$('#netRoom').hidden=!code;
+ if(code){$('#roomCode').textContent=code;$('#invite').value=location.href.split('#')[0]+'#room='+code}
+}
+const copyText=(b,text,field)=>(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+ ()=>{b.classList.add('done');if(b.textContent)b.textContent='Copied';setTimeout(()=>{b.classList.remove('done');if(b.textContent)b.textContent='Copy'},1500)},
+ ()=>{field.select?field.select():getSelection().selectAllChildren(field)});
 const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=PEER_SRC;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
 const offline='Could not reach the matchmaking server. Online play does not work inside the Claude preview. Open the hosted web page.';
 async function online(role){
  const code=role==='host'?newCode():$('#code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{5}$/.test(code))return status('A room code is 5 letters or numbers.');
- leave();if(cfg.sound)audio();status('Connecting...');
+ leave();if(cfg.sound)audio();status(role==='host'?'Creating your room...':'Connecting...',true);
  const me=pend={role,conn:null,peer:null,n:0,ev:[],in:{x:0,z:-1.65,shot:0},seen:Date.now(),hit:''};
  const fail=t=>{if(pend===me||net===me){leave();status(t)}};
  try{await loadPeer()}catch(e){return fail(offline)}
@@ -20,7 +29,7 @@ async function online(role){
  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code.':offline));
  peer.on('open',()=>{
   if(pend!==me)return;
-  if(role==='host'){clearTimeout(wait);status(`Room ${code}. Send your friend the code or this link: ${location.href.split('#')[0]}#room=${code}`)}
+  if(role==='host'){clearTimeout(wait);status('');netView(code)}
   else{const c=peer.connect(ROOM+code,{reliable:true});c.on('open',()=>{if(pend===me)ready(c)})}
  });
  if(role==='host')peer.on('connection',c=>c.on('open',()=>{if(pend!==me)return c.close();ready(c)}));
@@ -28,6 +37,7 @@ async function online(role){
 function leave(){
  const n=net||pend;net=pend=null;
  if(!n)return;
+ netView();
  try{n.peer&&n.peer.destroy()}catch(e){}
  if(kept){Object.assign(cfg,kept);kept=null}
  status('');
@@ -35,7 +45,7 @@ function leave(){
 function drop(t){quit();options();tabs('net');status(t)}
 function begin(){
  kept={...cfg};cfg.mode=0;net.seen=Date.now();
- $('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
+ netView();status('');$('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
  tag(net.role==='host'?'Friend joined':'Connected');
 }
 setInterval(()=>{if(net&&net.conn){send({t:'hb'});if(Date.now()-net.seen>8000)drop('Connection lost.')}},1000);
@@ -96,5 +106,12 @@ function guestUpdate(dt){
  if(++net.n%4===0)send({t:'i',x:pads[0].goal.x,z:pads[0].goal.z,shot:shotNow()});
 }
 $('#bHost').onclick=()=>online('host');$('#bJoin').onclick=()=>online('guest');
+$('#bCancel').onclick=()=>leave();
+$('#bCopy').onclick=e=>copyText(e.currentTarget,$('#invite').value,$('#invite'));
+$('#bCopyCode').onclick=e=>copyText(e.currentTarget,$('#roomCode').textContent,$('#roomCode'));
+$('#invite').addEventListener('keydown',e=>e.stopPropagation()); // keep Ctrl+C away from the game keys
+$('#code').addEventListener('input',()=>codeSync());
+// a pasted invite link becomes its code (maxlength would cut it to "https")
+$('#code').addEventListener('paste',e=>{const m=e.clipboardData.getData('text').match(/room=([A-Za-z0-9]{5})/);if(m){e.preventDefault();$('#code').value=m[1].toUpperCase();codeSync()}});
 $('#code').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')online('guest')});
 
