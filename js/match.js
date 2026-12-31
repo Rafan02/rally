@@ -4,7 +4,7 @@ const ball=newBall();
 const pads=[{p:V(0,.95,1.65),v:V(),goal:V(0,.95,1.65),last:V(0,.95,1.65),iv:V(),tg:V(),sp:0,swing:0},{p:V(0,.95,-1.6),v:V(),goal:V(0,.95,-1.6),last:V(0,.95,-1.6),iv:V(),tg:V(),sp:0,swing:0}]; // 0 = you (+z), 1 = opponent
 const side=i=>i?-1:1;
 let score=[0,0],games=[0,0],firstServer=0,server=0,state='serve',hitter=0,isServe=true,legal=0,ownDone=false,rally=0,timer=1,demo=true,paused=false,longest=0,fastest=0,plan=null,landing=null,lastSpin=0,lastSpeed=0;
-let shot={mouse:0,key:0,touch:0},keys=new Set(),points=[],tally,target={x:0,z:-.9,balls:15,score:0},shake=0,netted=false,toss=null,help=null,pvol=1,tape=[],replay=null,pending=[],steps=0;
+let shot={mouse:0,key:0,touch:0},keys=new Set(),points=[],tally,target={x:0,z:-.9,balls:15,score:0},shake=0,netted=false,blocked=false,toss=null,help=null,pvol=1,tape=[],replay=null,pending=[],steps=0;
 let net=null,pend=null,kept=null,brk=null,lesson={i:0,n:0},lastShot=0;
 const DRILLS=[['Serve','Click, tap or press Space to serve.'],['Aim','Land your return in the ring. Sweep sideways to aim.'],['Loop','Backspin is coming. Hold left button or Z as you hit.'],['Chop','Topspin is coming. Hold right button or X as you hit.']];
 const isAI=i=>demo||(i===1&&!net); // online, side 1 is the other player
@@ -14,7 +14,7 @@ const emit=(...e)=>{if(net&&net.role==='host')net.ev.push(e)};
 function tell(t,s,gt=t,gs=s){say(t,s);emit('s',gt,gs)}
 const cue=(k,vol=1)=>{sfx(k,1,vol,ball.p.x);pending.push(k);pvol=vol;emit('c',k,vol)};
 function record(){
- if(net||demo||state==='serve'||(steps++%4&&!pending.length))return;
+ if(net||demo||state==='serve'||steps++%4)return;
  tape.push({f:[...ball.p.toArray(),...pads[0].p.toArray(),...pads[1].p.toArray()],e:pending,v:pvol});pending=[];
  if(tape.length>600)tape.shift();
 }
@@ -47,7 +47,7 @@ function hitServe(){
  if(!demo&&cfg.mode===3&&i===1)spin=[0,20,-120,150][lesson.i];
  let b=solveServe(from,aim,-d*(.75+rnd(.25)),spin);
  if(Math.random()<LET_RATE)b=clipNet(b,true);
- netted=false;
+ netted=blocked=false;
  ball.p.copy(b.p);ball.v.copy(b.v);ball.w.copy(b.w);
  pd.p.x=from.x;pd.p.z=d*1.52;pd.swing=1;
  tape=[];pending=[];state='play';hitter=i;isServe=true;legal=0;ownDone=false;rally=1;
@@ -83,14 +83,14 @@ function aiPlan(i,exact){
 }
 function strike(i,off){
  const pd=pads[i],d=side(i),L=opp();
- let tx,tz,T,spin,effect=0;
+ let tx,tz,T,spin,effect=0,smash=false;
  const vy=ball.v.y,inSpin=ball.w.x*Math.sign(ball.v.z); // + topspin, - backspin
  if(isAI(i)){
-  const smash=ball.p.y>1.08&&Math.random()<L.pace;
+  smash=ball.p.y>1.08&&Math.random()<L.pace;
   tx=clamp(rnd(.35+.4*L.pace)+rnd(L.err),-.9,.9);
   if(!demo&&!cfg.mode&&Math.random()<L.pace*.6)tx=-(Math.sign(pads[0].p.x)||1)*(.4+rnd(.15)); // into the open court
   tz=-d*clamp(.95+rnd(.3)+rnd(L.err*2.6),.3,1.65);
-  T=smash?.32:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
+  T=smash?.27:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
   if(!demo&&!smash&&(cfg.style===2||cfg.style===0&&Math.random()<.25)){spin=-90-rnd(60);T+=.08}
   if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
   if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
@@ -101,12 +101,13 @@ function strike(i,off){
   if(flick>1.4)fwd=Math.max(fwd,Math.min(1,flick/2.2));
   if(h===1)fwd=Math.max(fwd,.75);else if(h===-1)fwd=-.8;
   const pw=Math.max(0,fwd);
-  const smash=ball.p.y>SMASH_Y&&h!==-1&&(flick>1.6||h===1);
+  smash=ball.p.y>SMASH_Y&&h!==-1&&(flick>1.6||h===1);
   const early=vy>.5,late=vy<-1.2;
   const wild=off*off*[.1,.2,.3][cfg.level]+pw*pw*.08+(early?.05:0); // off-centre and full-power shots stray
   tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild),-.85,.85);
   tz=-d*(.85+.3*fwd+rnd(wild*1.6));
-  T=smash?.3:(.64-.24*pw+Math.max(0,-fwd)*.12)*(early?.9:late?1.1:1);
+  const dist=Math.hypot(tx-ball.p.x,tz-ball.p.z); // fixed flight times made short shots crawl
+  T=smash?clamp(dist*.07,.14,.24):(.64-.24*pw+Math.max(0,-fwd)*.12)*(early?.9:late?1.1:1)*(fwd<0?1:clamp(dist/2.8,.65,1));
   // loop beats backspin, chop beats topspin; otherwise the spin bends your return
   const countered=inSpin<0?fwd>.3:fwd<-.3;
   if(!countered)effect=clamp(inSpin/350,-1,1)*SPIN_EFFECT[cfg.level];
@@ -119,7 +120,7 @@ function strike(i,off){
  b.v.y+=effect;
  if(T>.4&&Math.random()<NET_RATE)b=clipNet(b,false);
  ball.v.copy(b.v);ball.w.copy(b.w);
- hitter=i;isServe=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(T<=.32)pending.push('smash');onStruck();
+ hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
 }
 // a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
 function whiff(i){
@@ -131,12 +132,17 @@ function whiff(i){
 function point(w,why){
  if(state!=='play')return;
  if(legal&&w===hitter)whiff(1-hitter);
+ // the opponent's feed failed: no ball used up, no blame on the player
+ if(!demo&&cfg.mode>=2&&hitter===1&&!legal){state='over';timer=1;pending.push('point');say('Again','Feed missed');return}
  if(!demo&&cfg.mode===3)return drill(false,why);
  state='over';timer=1.5;pending.push('point');
  if(!demo){rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
  if(!demo&&cfg.mode===1){say(w?'Again':'Good point',why);hud();return}
  if(!demo&&cfg.mode===2)return targetShot(null,why);
- score[w]++;sfx(w?'lose':'win');emit('p',w);
+ score[w]++;
+ const done=score[w]>=cfg.points&&score[w]-score[1-w]>=2;
+ if(!done||w&&games[w]+1<=cfg.best/2)sfx(w?'lose':'win');
+ emit('p',w);
  if(!demo){
   points.push(w);
   const winner=why==='Winner'||why==='Double bounce';
@@ -182,10 +188,11 @@ function targetShot(at,why){
 }
 // one table bounce, judged by the rules
 function onTableBounce(){
+ if(state!=='play')return; // a dead ball keeps bouncing
  const half=ball.p.z>0?0:1;
  if(isServe&&!ownDone){ if(half===hitter){ownDone=true;return} return point(1-hitter,'Serve missed own side') }
  if(!legal){
-  if(half===hitter)return point(1-hitter,isServe?'Double bounce on serve':'Ball landed on own side');
+  if(half===hitter)return point(1-hitter,blocked?'Into the net':isServe?'Double bounce on serve':'Ball landed on own side');
   legal=1;
   if(isServe&&netted){ // let: no score, same server
    state='over';timer=1.3;pending.push('point');if(!demo)tell('Let','Net on serve. Play it again');return;
@@ -219,7 +226,7 @@ function update(dt){
  for(const e of ev){
   const hard=Math.abs(ball.v.y),loud=hard>.6,vol=clamp(hard/2.5,.12,1); // quieter as the ball dies
   if(e==='table'){if(loud){cue('table',vol);puff()}onTableBounce()}
-  else if(e==='net'||e==='cord'){cue('net');if(e==='cord'&&state==='play'){tag('Net!');emit('g','Net!');if(isServe)netted=true}}
+  else if(e==='net'||e==='cord'){cue('net');if(e==='net')blocked=true;if(e==='cord'&&state==='play'){tag('Net!');emit('g','Net!');if(isServe)netted=true}}
   else if(e==='edge'){cue('floor');tag('Edge ball');emit('g','Edge ball')}
   else if(e==='floor'){if(loud)cue('floor',vol);point(legal?hitter:1-hitter,legal?'Winner':(Math.sign(ball.p.z)===side(hitter)?'Into the net':'Out'))}
  }
@@ -256,7 +263,7 @@ function movePads(dt){
    pd.p.x+=clamp(gx-pd.p.x,-9*dt,9*dt);pd.p.z+=clamp(gz-pd.p.z,-6*dt,6*dt);
    // the swing comes from what the player does, not from the assist
    const q=Math.min(1,dt*14);
-   pd.iv.x+=((pd.goal.x-pd.last.x)/dt-pd.iv.x)*q;pd.iv.z+=((pd.goal.z-pd.last.z)/dt-pd.iv.z)*q;
+   pd.iv.x+=((pd.goal.x-pd.last.x)/dt*cfg.speed-pd.iv.x)*q;pd.iv.z+=((pd.goal.z-pd.last.z)/dt*cfg.speed-pd.iv.z)*q;
    pd.flick=Math.max((pd.flick||0)-dt*10,Math.min(8,-pd.iv.z*d)); // a quick swing still counts for a moment after its peak
    pd.last.copy(pd.goal);
    const near=state==='play'&&hitter!==i&&ball.p.z*d>-.2;

@@ -44,7 +44,7 @@ function leave(){
 }
 function drop(t){quit();options();tabs('net');status(t)}
 function begin(){
- kept={...cfg};cfg.mode=0;net.seen=Date.now();
+ kept=Object.fromEntries(['mode','level','speed','assist','points','best'].map(k=>[k,cfg[k]]));cfg.mode=0;net.seen=Date.now();
  netView();status('');$('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
  tag(net.role==='host'?'Friend joined':'Connected');
 }

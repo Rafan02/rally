@@ -165,6 +165,14 @@ button:hover{border-color:var(--accent)}
 @media (max-width:640px){#lesson{top:64px;left:8px;width:200px;padding:10px}#lesson .art{height:66px}#lesson h2{font-size:22px}}
 @media (max-height:560px){#lesson{top:64px;left:8px;width:180px;padding:8px}#lesson .art{display:none}#lesson h2{font-size:22px}}
 .tabs button{white-space:nowrap;padding-left:5px;padding-right:5px}
+legend output{margin-left:8px;font-variant-numeric:tabular-nums;color:var(--fg)}
+input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(255,122,26,.45)}input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(255,122,26,.45)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--line) var(--fill))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--fg);border:3px solid var(--accent)}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--fg);border:3px solid var(--accent)}
 .tabs [data-tab=play]::before,.tabs [data-tab=net]::before,.tabs [data-tab=set]::before,.tabs [data-tab=rec]::before,.tabs [data-tab=how]::before,.seg[data-key=mode] [data-v="0"]::before,.seg[data-key=mode] [data-v="1"]::before,.seg[data-key=mode] [data-v="2"]::before,.seg[data-key=mode] [data-v="3"]::before,#bGo::before,#bQuit::before,#bHost::before,#bJoin::before,#bCopy::before,#bCopyCode::before,#bCancel::before,#bReset::before,#bReplay::before,#shots [data-shot="1"]::before,#shots [data-shot="-1"]::before{content:"";width:1.05em;height:1.05em;flex:none;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .tabs [data-tab=play]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M7 4l13 8-13 8z'/%3E%3C/svg%3E")}
 .tabs [data-tab=net]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.5c2.3.7 3.5 2.6 3.5 5.5'/%3E%3C/svg%3E")}

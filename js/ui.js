@@ -33,7 +33,7 @@ function stats(){
 }
 function newMatch(isDemo){
  endParty();demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
- pads[0].goal.set(0,.95,1.65);say('');$('#hint').textContent='';
+ pads[0].goal.set(0,.95,1.65);pads.forEach(p=>{p.iv.set(0,0,0);p.flick=0;p.last.copy(p.goal)});say('');$('#hint').textContent='';
  $('#board').hidden=$('#tele').hidden=$('#tools').hidden=isDemo;$('#shots').hidden=isDemo||!coarse;
  resetBall();stats();
 }
@@ -82,6 +82,8 @@ function nextCam(){cfg.cam=(cfg.cam+1)%CAMS.length;save()}
 $('#bGo').onclick=start;$('#bQuit').onclick=quit;$('#bPause').onclick=pause;
 $('#bCam').onclick=e=>{nextCam();e.target.blur()};$('#bSound').onclick=e=>{toggleSound();e.target.blur()};
 soundIcon();
+{const e=$('#sens'),paint=()=>{$('#sensOut').textContent=Math.round(cfg.sens*100)+'%';e.style.setProperty('--fill',(cfg.sens-.5)/1.5*100+'%')};
+ e.value=cfg.sens;e.oninput=()=>{cfg.sens=+e.value;save();paint()};paint()}
 document.querySelectorAll('.seg').forEach(seg=>{
  const key=seg.dataset.key,paint=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg[key]));
  seg.onclick=e=>{if(e.target.dataset.v===undefined)return;cfg[key]=+e.target.dataset.v;save();paint();options();if(key==='gfx'){scale=1;resize()}if(key==='vol')audio();if(key==='fps')$('#fps').hidden=!cfg.fps};paint();
@@ -99,12 +101,12 @@ canvas.addEventListener('pointermove',e=>{
   const dx=(e.clientX-lastTouch[0])/r.width*2.6,dy=(e.clientY-lastTouch[1])/r.height*3;
   lastTouch=[e.clientX,e.clientY];moved+=Math.abs(dx)+Math.abs(dy);
   aimAt(pads[0].goal.x+(flip?dy:dx)*cfg.sens,pads[0].goal.z+(flip?-dx:dy)*cfg.sens);
- }else if(flip)aimAt((ny-.6)*3,1.6-(nx-.7)*2.5);
+ }else if(flip)aimAt((ny-.6)*3*cfg.sens,1.6-(nx-.7)*2.5*cfg.sens);
  else aimAt((nx-.5)*2.6*cfg.sens,1.65+(ny-.7)*2.2*cfg.sens);
 });
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'){lastTouch=[e.clientX,e.clientY];moved=0;canvas.setPointerCapture(e.pointerId);return}
- shot.mouse=e.button===2?-1:1;
+ shot.mouse=e.button===2?-1:e.button?0:1;
  if(mode==='play'&&server===0&&e.button===0)serve();
 });
 canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){if(moved<.08&&mode==='play'&&server===0)serve();lastTouch=null}});
@@ -115,10 +117,11 @@ for(const b of document.querySelectorAll('#shots button')){
  const set=on=>{shot.touch=on?+b.dataset.shot:0;b.classList.toggle('held',on)};
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=()=>set(false);
 }
-addEventListener('keyup',e=>{const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();keys.delete(k);if(k==='z'||k==='x')shot.key=0});
+addEventListener('keyup',e=>{const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();keys.delete(k);if((k==='z'||k==='x')&&shot.key===(k==='z'?1:-1))shot.key=0});
 addEventListener('blur',()=>{keys.clear();shot={mouse:0,key:0,touch:0}});
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target.type==='range'&&/^(Arrow|Page|Home|End)/.test(e.key))return; // the slider keeps its keys
  const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase(); // by position, so a non-English layout still works
  if(/^([pcmfrhzxwasd]|arrow\w+)$/.test(k)||(k===' '&&mode==='play'))e.preventDefault();
  if(e.repeat&&/^[pcmfr]$|^escape$/.test(k))return;
@@ -140,7 +143,7 @@ function options(){
  if(mode==='menu')$('#bGo').textContent=['Play match','Start practice','Start targets','Start lessons'][cfg.mode];
  hud();
 }
-const help_=()=>{pause();tabs('how')};$('#bHelp').onclick=e=>{e.currentTarget.blur();help_()};
+const help_=()=>{if(mode==='end')return;pause();tabs('how')};$('#bHelp').onclick=e=>{e.currentTarget.blur();help_()};
 $('#bFull').onclick=e=>{fullscreen();e.target.blur()};$('#bReplay').onclick=e=>{replay?endReplay():startReplay();e.target.blur()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tabs(b.dataset.tab);
 $('#bReset').onclick=e=>{const b=e.target;if(b.textContent!=='Press again to reset'){b.textContent='Press again to reset';return}rec={...blank};saveRec();records();b.textContent='Reset records'};
