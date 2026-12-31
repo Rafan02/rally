@@ -25,11 +25,11 @@ function resetBall(){
  server=(!demo&&cfg.mode)?(cfg.mode===3&&!lesson.i?0:1):(firstServer+turn)%2; // practice, targets and lessons: opponent feeds
  if(!demo&&cfg.mode===2)target.x=rnd(.5),target.z=-(.5+Math.random()*.7);
  if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-1;
- state='serve';toss=null;help=null;rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
+ state='serve';toss=null;help=null;pads.forEach(p=>{p.whiff=-1;p.lunge&&p.lunge.set(0,0,0)});rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
  timer=isAI(server)?1.1:0;
  hud();
- if(!demo&&server===0)$('#hint').textContent=coarse?'Tap to serve. Drag while serving to aim.':'Click or press Space to serve. Move sideways as you serve to aim.';
- if(!demo&&cfg.mode===3)$('#hint').textContent=DRILLS[lesson.i][1];
+ if(!demo&&server===0&&cfg.mode!==3)$('#hint').textContent=coarse?'Tap to serve. Drag while serving to aim.':'Click or press Space to serve. Move sideways as you serve to aim.';
+
 }
 // a click or the opponent's timer tosses the ball; it is struck as it falls back
 const TOSS_V=1.6,TOSS_T=2*TOSS_V/G;
@@ -76,7 +76,7 @@ function aiPlan(i,exact){
    if(exact)return{x:s.p.x,y:s.p.y,z:s.p.z};
    // fast, spinning and wide balls are harder to read
    const miss=Math.random()<L.miss*(.4+lastSpeed/35+Math.abs(lastSpin)/150+Math.abs(s.p.x-pads[i].p.x)*1.5);
-   return{x:s.p.x+(miss?(Math.random()<.5?-.3:.3):rnd(.02)),y:s.p.y,z:s.p.z,wait:demo||cfg.mode?0:REACT[cfg.level]};
+   return{x:s.p.x+(miss?(Math.random()<.5?-.19:.19):rnd(.02)),y:s.p.y,z:s.p.z,wait:demo||cfg.mode?0:REACT[cfg.level]};
   }
  }
  return null;
@@ -92,13 +92,16 @@ function strike(i,off){
   tz=-d*clamp(.95+rnd(.3)+rnd(L.err*2.6),.3,1.65);
   T=smash?.32:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
   if(cfg.style===2&&!smash&&!demo){spin=-90-rnd(60);T+=.08}
+  if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
   if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
  }else{
   const h=i?net.in.shot:shotNow();
+  const flick=pd.flick||0;
   let fwd=clamp(-pd.iv.z*d/2.2,-1,1);
+  if(flick>1.4)fwd=Math.max(fwd,Math.min(1,flick/2.2));
   if(h===1)fwd=Math.max(fwd,.75);else if(h===-1)fwd=-.8;
   const pw=Math.max(0,fwd);
-  const smash=ball.p.y>1.08&&pw>.45;
+  const smash=ball.p.y>SMASH_Y&&h!==-1&&(flick>1.6||h===1);
   const early=vy>.5,late=vy<-1.2;
   const wild=off*off*[.1,.2,.3][cfg.level]+pw*pw*.08+(early?.05:0); // off-centre and full-power shots stray
   tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild),-.85,.85);
@@ -110,16 +113,24 @@ function strike(i,off){
   spin=fwd>=0?40+300*pw:260*fwd;
   const label=smash?'Smash':off<.25?'Sweet spot':off>.8?'Off the edge':h===1?'Loop':h===-1?'Chop':early?'Early':late?'Late':'';
   if(label){if(i)emit('g',label);else tag(label)}
-  if(!i){lastShot=smash||fwd>.3?1:fwd<-.3?-1:0;if(smash&&cfg.fx)shake=1}
+  if(!i){lastShot=smash||fwd>.3?1:fwd<-.3?-1:0;if(smash)shake=1}
  }
  let b=solveShot(ball.p,tx,tz,T,spin);
  b.v.y+=effect;
  if(T>.4&&Math.random()<NET_RATE)b=clipNet(b,false);
  ball.v.copy(b.v);ball.w.copy(b.w);
- hitter=i;isServe=false;legal=0;rally++;pd.swing=1;cue('paddle');if(T<=.32)pending.push('smash');onStruck();
+ hitter=i;isServe=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(T<=.32)pending.push('smash');onStruck();
+}
+// a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
+function whiff(i){
+ const pd=pads[i];if(!isAI(i)||pd.whiff===rally)return;
+ pd.whiff=rally;pd.swing=1;
+ const v=(pd.lunge||(pd.lunge=V())).set(ball.p.x-pd.p.x,ball.p.y-pd.p.y,ball.p.z-pd.p.z),n=v.length();
+ v.setLength(clamp(n-.14,0,.55));if(n<.2)v.x+=ball.p.x>pd.p.x?-.12:.12;
 }
 function point(w,why){
  if(state!=='play')return;
+ if(legal&&w===hitter)whiff(1-hitter);
  if(!demo&&cfg.mode===3)return drill(false,why);
  state='over';timer=1.5;pending.push('point');
  if(!demo){rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
@@ -152,9 +163,9 @@ function drill(ok,why){
  if(ok&&++lesson.n===3){lesson.i++;lesson.n=0}
  if(lesson.i===DRILLS.length){
   lesson.i=0;state='end';mode='end';$('#tools').hidden=$('#shots').hidden=true;say('');
-  screen('Ready','All four lessons done. Try a match.','Run again',false);celebrate(true);return;
+  $('#lesson').hidden=true;screen('Ready','All four lessons done. Try a match.','Run again',false);celebrate(true);return;
  }
- hud();
+ hud();lessonCard(ok);
 }
 // targets mode: one ball, scored by where your return lands
 function targetShot(at,why){
@@ -219,6 +230,7 @@ function update(dt){
   if(legal&&ball.v.z*d>0&&rel>=-.04&&rel<(you?.3:.08)){
    const off=Math.hypot(ball.p.x-pd.p.x,(ball.p.y-pd.p.y)*.6)/(you?REACH[cfg.level]*(cfg.assist?1:1.25):.13); // wider when you position it yourself
    if(off<=1)strike(i,off);
+   else if(rel>=0)whiff(i);
   }
  }else if(state==='over'){timer-=dt;if(timer<=0){
   if(brk){const b=brk;brk=null;mode='break';paused=true;say('');$('#shots').hidden=true;screen(b.w?'Game lost':'Game won',`${b.sub}. Games ${games[0]} : ${games[1]}.`,'Next game',false)}
@@ -244,7 +256,8 @@ function movePads(dt){
    pd.p.x+=clamp(gx-pd.p.x,-9*dt,9*dt);pd.p.z+=clamp(gz-pd.p.z,-6*dt,6*dt);
    // the swing comes from what the player does, not from the assist
    const q=Math.min(1,dt*14);
-   pd.iv.x+=(clamp((pd.goal.x-pd.last.x)/dt,-6,6)-pd.iv.x)*q;pd.iv.z+=(clamp((pd.goal.z-pd.last.z)/dt,-4,4)-pd.iv.z)*q;
+   pd.iv.x+=((pd.goal.x-pd.last.x)/dt-pd.iv.x)*q;pd.iv.z+=((pd.goal.z-pd.last.z)/dt-pd.iv.z)*q;
+   pd.flick=Math.max((pd.flick||0)-dt*10,Math.min(8,-pd.iv.z*d)); // a quick swing still counts for a moment after its peak
    pd.last.copy(pd.goal);
    const near=state==='play'&&hitter!==i&&ball.p.z*d>-.2;
    pd.p.y+=((near?clamp(ball.p.y,.82,1.4):.95)-pd.p.y)*Math.min(1,dt*22);

@@ -4,8 +4,18 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 function say(t,s=''){const m=$('#msg');m.textContent=t;if(t&&s){const e=document.createElement('small');e.textContent=s;m.append(e)}m.classList.toggle('on',!!t)}
 let tagTimer;
 function tag(t){const e=$('#tag');e.textContent=t;e.classList.add('on');clearTimeout(tagTimer);tagTimer=setTimeout(()=>e.classList.remove('on'),700)}
+// each lesson has its own card, art and motion
+const CARDS=[['Serve','Click, tap or press Space.'],['Aim','Sweep sideways as you hit to land in the ring.'],['Loop','Blue ball. Hold left button or Z as you hit.'],['Chop','Red ball. Hold right button or X as you hit.']];
+function lessonCard(result){
+ const e=$('#lesson'),on=!demo&&cfg.mode===3&&state!=='end';e.hidden=!on;if(!on){e.dataset.l='';return}
+ const [t,p]=CARDS[lesson.i];
+ if(e.dataset.l!==String(lesson.i)){e.dataset.l=lesson.i;e.querySelector('h2').textContent=t;e.querySelector('p').textContent=p}
+ e.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i<lesson.n));
+ if(result!==undefined){e.classList.remove('good','bad');void e.offsetWidth;e.classList.add(result?'good':'bad')}
+}
 function hud(){
  const m=demo?0:cfg.mode;
+ lessonCard();
  [0,1].forEach(i=>{const r=$('#r'+i);r.classList.toggle('serving',server===i);const pts=r.querySelector('.pts'),val=String(m===2?(i?target.balls:target.score):score[i]);
   if(pts.textContent!==val){pts.textContent=val;pts.classList.remove('pop');void pts.offsetWidth;pts.classList.add('pop')}r.querySelector('.games').textContent=m?'':games[i]});
  $('#r1').hidden=$('#r0').hidden=m===1||m===3;
@@ -73,7 +83,7 @@ $('#bCam').onclick=e=>{nextCam();e.target.blur()};$('#bSound').onclick=e=>{toggl
 soundIcon();
 document.querySelectorAll('.seg').forEach(seg=>{
  const key=seg.dataset.key,paint=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg[key]));
- seg.onclick=e=>{if(e.target.dataset.v===undefined)return;cfg[key]=+e.target.dataset.v;save();paint();options();if(key==='gfx'){scale=1;resize()}};paint();
+ seg.onclick=e=>{if(e.target.dataset.v===undefined)return;cfg[key]=+e.target.dataset.v;save();paint();options();if(key==='gfx'){scale=1;resize()}if(key==='vol')audio();if(key==='fps')$('#fps').hidden=!cfg.fps};paint();
 });
 
 // pointer: x places the paddle across, y moves it toward or away from the net
@@ -87,9 +97,9 @@ canvas.addEventListener('pointermove',e=>{
   if(!lastTouch)return;
   const dx=(e.clientX-lastTouch[0])/r.width*2.6,dy=(e.clientY-lastTouch[1])/r.height*3;
   lastTouch=[e.clientX,e.clientY];moved+=Math.abs(dx)+Math.abs(dy);
-  aimAt(pads[0].goal.x+(flip?dy:dx),pads[0].goal.z+(flip?-dx:dy));
+  aimAt(pads[0].goal.x+(flip?dy:dx)*cfg.sens,pads[0].goal.z+(flip?-dx:dy)*cfg.sens);
  }else if(flip)aimAt((ny-.6)*3,1.6-(nx-.7)*2.5);
- else aimAt((nx-.5)*2.6,1.65+(ny-.7)*2.2);
+ else aimAt((nx-.5)*2.6*cfg.sens,1.65+(ny-.7)*2.2*cfg.sens);
 });
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'){lastTouch=[e.clientX,e.clientY];moved=0;canvas.setPointerCapture(e.pointerId);return}
@@ -109,10 +119,11 @@ addEventListener('blur',()=>{keys.clear();shot={mouse:0,key:0,touch:0}});
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase(); // by position, so a non-English layout still works
- if(/^([pcmfrzxwasd]|arrow\w+)$/.test(k)||(k===' '&&mode==='play'))e.preventDefault();
+ if(/^([pcmfrhzxwasd]|arrow\w+)$/.test(k)||(k===' '&&mode==='play'))e.preventDefault();
  if(e.repeat&&/^[pcmfr]$|^escape$/.test(k))return;
  if(k==='p'||k==='escape'){mode==='pause'?start():pause()}
  else if(k==='c')nextCam();
+ else if(k==='h')help_();
  else if(k==='m')toggleSound();
  else if(k==='f')fullscreen();
  else if(k==='r')replay?endReplay():startReplay();
@@ -128,15 +139,10 @@ function options(){
  if(mode==='menu')$('#bGo').textContent=['Play match','Start practice','Start targets','Start lessons'][cfg.mode];
  hud();
 }
+const help_=()=>{pause();tabs('how')};$('#bHelp').onclick=e=>{e.currentTarget.blur();help_()};
 $('#bFull').onclick=e=>{fullscreen();e.target.blur()};$('#bReplay').onclick=e=>{replay?endReplay():startReplay();e.target.blur()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tabs(b.dataset.tab);
 $('#bReset').onclick=e=>{const b=e.target;if(b.textContent!=='Press again to reset'){b.textContent='Press again to reset';return}rec={...blank};saveRec();records();b.textContent='Reset records'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
-// which spin is coming at you, and the stroke that beats it
-let spinText='';
-function spinCue(){
- const t=mode==='play'&&!demo&&!replay&&state==='play'&&hitter===1&&Math.abs(lastSpin)>60?(lastSpin>0?'Topspin: chop it':'Backspin: loop it'):'';
- if(t!==spinText){spinText=t;const e=$('#spin');e.textContent=t;e.hidden=!t}
-}
 

@@ -18,7 +18,6 @@
  <div id="momentum" aria-label="Recent points" hidden></div>
 </div>
 <div id="tag" aria-live="polite"></div>
-<div id="spin" role="status" hidden></div>
 <div id="shots" hidden><button data-shot="1">Loop</button><button data-shot="-1">Chop</button></div>
 <button id="bReplay" hidden>Replay (R)</button>
 <div id="msg" role="status" aria-live="polite"></div>
@@ -32,14 +31,17 @@
  <button id="bCam" title="Change camera (C)" aria-label="Change camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
  <button id="bSound" title="Sound (M)"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m15 9 6 6m0-6-6 6"/></svg></button>
  <button id="bFull" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+ <button id="bHelp" title="How to play (H)" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.200-1.5 2.4M12 18h.01"/></svg></button>
  <button id="bPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
+<div id="fps" hidden></div>
+<div id="lesson" hidden aria-live="polite"><div class="art"><i></i><b></b></div><h2></h2><p></p><div class="dots"><i></i><i></i><i></i></div></div>
 <div id="flash"></div>
 <div class="screen" id="menu"><div class="card">
  <a class="home" href="./">&larr; Home</a>
  <h1><span id="title">Rally</span><i></i></h1>
  <p id="sub">Move to place your paddle. Swing forward for topspin, pull back for backspin, sweep sideways to aim.</p>
- <div class="tabs" role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="net">Online</button><button role="tab" data-tab="set">Settings</button><button role="tab" data-tab="rec">Records</button><button role="tab" data-tab="how">Controls</button></div>
+ <div class="tabs" role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="net">Online</button><button role="tab" data-tab="set">Settings</button><button role="tab" data-tab="rec">Records</button><button role="tab" data-tab="how">How to play</button></div>
  <div class="panel" id="p-play">
  <fieldset><legend>Mode</legend><div class="seg" data-key="mode"><button data-v="0">Match</button><button data-v="1">Practice</button><button data-v="2">Targets</button><button data-v="3">Learn</button></div></fieldset>
  <fieldset><legend>Opponent</legend><div class="seg" data-key="level"><button data-v="0">Club</button><button data-v="1">National</button><button data-v="2">World class</button></div></fieldset>
@@ -58,24 +60,37 @@
  <fieldset><legend>Game speed</legend><div class="seg" data-key="speed"><button data-v="0.65">Relaxed</button><button data-v="0.82">Steady</button><button data-v="1">Real</button></div></fieldset>
  <fieldset><legend>Auto-move paddle to the ball</legend><div class="seg" data-key="assist"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
  <fieldset><legend>Landing marker</legend><div class="seg" data-key="marker"><button data-v="1">Show</button><button data-v="0">Hide</button></div></fieldset>
- <fieldset><legend>Ball trail and camera shake</legend><div class="seg" data-key="fx"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
- <fieldset><legend>Graphics</legend><div class="seg" data-key="gfx"><button data-v="0">Auto</button><button data-v="1">Sharp</button><button data-v="2">Fast</button></div></fieldset>
+ <fieldset><legend>Ball trail</legend><div class="seg" data-key="fx"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
+ <fieldset><legend>Spin colours on the ball</legend><div class="seg" data-key="spinfx"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
+ <fieldset><legend>Camera shake</legend><div class="seg" data-key="shake"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
+ <fieldset><legend>Graphics</legend><div class="seg" data-key="gfx"><button data-v="0">Auto</button><button data-v="1">Sharp</button><button data-v="2">Fast</button><button data-v="3">Ultra</button></div></fieldset>
+ <fieldset><legend>Frame rate counter</legend><div class="seg" data-key="fps"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
+ <fieldset><legend>Camera distance</legend><div class="seg" data-key="zoom"><button data-v="0">Near</button><button data-v="1">Normal</button><button data-v="2">Far</button></div></fieldset>
+ <fieldset><legend>Your paddle</legend><div class="seg" data-key="paddle"><button data-v="0">Red</button><button data-v="1">Blue</button><button data-v="2">Green</button><button data-v="3">Pink</button></div></fieldset>
+ <fieldset><legend>Floor</legend><div class="seg" data-key="floor"><button data-v="0">Red</button><button data-v="1">Blue</button><button data-v="2">Grey</button></div></fieldset>
+ <fieldset><legend>Volume</legend><div class="seg" data-key="vol"><button data-v="0.35">Low</button><button data-v="0.7">Medium</button><button data-v="1">High</button></div></fieldset>
+ <fieldset><legend>Paddle sensitivity</legend><div class="seg" data-key="sens"><button data-v="0.75">Low</button><button data-v="1">Normal</button><button data-v="1.35">High</button></div></fieldset>
  <fieldset><legend>Table</legend><div class="seg" data-key="table"><button data-v="0">Blue</button><button data-v="1">Green</button><button data-v="2">Black</button></div></fieldset>
  <fieldset><legend>Ball</legend><div class="seg" data-key="ball"><button data-v="0">Orange</button><button data-v="1">White</button></div></fieldset>
  </div>
  <div class="panel" id="p-rec"><dl id="records"></dl><button id="bReset">Reset records</button></div>
- <div class="panel" id="p-how"><dl>
+ <div class="panel" id="p-how">
+ <section class="how"><h3>Win points</h3><p>Hit the ball over the net so it lands on the other side and they cannot return it. Games go to 11 or 21, two points clear.</p></section>
+ <section class="how"><h3>Read the colour</h3>
+  <p class="key"><i style="--c:#ff2d55"></i><span><b>Red</b> is topspin. Chop it: hold right button or X.</span></p>
+  <p class="key"><i style="--c:#19c3ff"></i><span><b>Blue</b> is backspin. Loop it: hold left button or Z.</span></p>
+  <p class="key"><i style="--c:#ffd21a"></i><span><b>Gold</b> is high enough to smash. Flick the mouse up fast as you hit, or hold Z.</span></p></section>
+ <section class="how"><h3>Controls</h3><dl>
  <dt>Move paddle</dt><dd>Mouse, drag, arrows or WASD</dd>
  <dt>Serve</dt><dd>Click, tap or Space</dd>
- <dt>Loop (topspin, faster)</dt><dd>Hold left button or Z</dd>
- <dt>Chop (backspin, slower)</dt><dd>Hold right button or X</dd>
+ <dt>Loop (topspin)</dt><dd>Left button or Z, or swing forward</dd>
+ <dt>Chop (backspin)</dt><dd>Right button or X, or pull back</dd>
  <dt>Aim</dt><dd>Sweep sideways as you hit</dd>
- <dt>Spin</dt><dd>Loop against backspin, chop against topspin</dd>
- <dt>Net serve</dt><dd>Let, served again</dd>
- <dt>Replay last point</dt><dd>R</dd>
+ <dt>Replay</dt><dd>R</dd>
  <dt>Camera, sound, full screen</dt><dd>C, M, F</dd>
- <dt>Pause</dt><dd>P or Esc</dd>
- </dl></div>
+ <dt>Help, pause</dt><dd>H, P or Esc</dd></dl></section>
+ <section class="how"><h3>Serving</h3><p>Your serve must bounce on your side, then theirs. If it clips the net and still lands, it is a let and you serve again.</p></section>
+ </div>
  <dl id="summary"></dl>
  <button class="go" id="bGo">Play match</button>
  <button id="bQuit" hidden>Quit to menu</button>

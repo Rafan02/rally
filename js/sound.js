@@ -5,7 +5,7 @@ let ac,out,comp,sleeper;
 function hush(sleep){
  if(!ac)return;
  const old=out;old.gain.setTargetAtTime(0,ac.currentTime,.012);setTimeout(()=>old.disconnect(),90);
- out=ac.createGain();out.gain.value=cfg.sound?1:0;out.connect(comp);
+ out=ac.createGain();out.gain.value=cfg.sound?cfg.vol:0;out.connect(comp);
  if(sleep)sleeper=setTimeout(()=>ac.suspend(),100);
 }
 function audio(){
@@ -14,7 +14,7 @@ function audio(){
   ac=new(window.AudioContext||window.webkitAudioContext)();
   comp=ac.createDynamicsCompressor();comp.connect(ac.destination);out=ac.createGain();out.connect(comp);
  }
- out.gain.value=cfg.sound?1:0;ac.resume();
+ out.gain.value=cfg.sound?cfg.vol:0;ac.resume();
 }
 function sfx(kind,rate=1,vol=1,x=0){
  if(!cfg.sound||!ac||demo)return;

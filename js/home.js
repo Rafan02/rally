@@ -68,9 +68,9 @@ function drawLab(t){
  g.fillStyle='#1565c8';g.fillRect(12,base,2.74*s,8);
  g.fillStyle='#dfe8f5';g.fillRect(...P(1.37,.1525),2,.1525*Math.min(s,h*1.1));
  const i=Math.min(path.length-1,Math.max(0,Math.floor(((t-started)%2.2)*90)));
- g.setLineDash([3,7]);g.strokeStyle='#ff7a1a';g.lineWidth=2;g.beginPath();path.forEach((p,n)=>n?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.stroke();g.setLineDash([]);
+ g.setLineDash([3,7]);g.strokeStyle={1:'#ff2d55',0:'#ff7a1a','-1':'#19c3ff'}[spin];g.lineWidth=2;g.beginPath();path.forEach((p,n)=>n?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.stroke();g.setLineDash([]);
  const [bx,by]=P(...path[still?path.length-1:i]);
- g.fillStyle='#ff7a1a';g.beginPath();g.arc(bx,by-7,9,0,7);g.fill();
+ g.fillStyle={1:'#ff2d55',0:'#ff7a1a','-1':'#19c3ff'}[spin];g.beginPath();g.arc(bx,by-7,9,0,7);g.fill();
  const a=(t*spin*14)%7;g.strokeStyle='#140800';g.beginPath();g.moveTo(bx,by-7);g.lineTo(bx+Math.cos(a)*9,by-7+Math.sin(a)*9);g.stroke();
 }
 all('[data-spin]').forEach(b=>b.onclick=()=>choose(+b.dataset.spin));

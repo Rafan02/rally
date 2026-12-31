@@ -21,7 +21,7 @@ const sun=new THREE.SpotLight(0xfff4e6,1.15,14,.75,.5,1);sun.position.set(.8,4.6
 const rim=new THREE.DirectionalLight(0x6f9bff,.45);rim.position.set(-3,2,-4);scene.add(rim);
 
 // floor and surrounds
-mesh(new THREE.PlaneGeometry(30,30),mat('#8e2f2a',{roughness:.85,map:tex(1024,1024,(c,w,h)=>{c.fillStyle='#e8d8d0';c.fillRect(0,0,w,h);speckle(c,w,h,9000,.12)})}),0,0,0,scene,false).rotation.x=-Math.PI/2;
+const floorMesh=mesh(new THREE.PlaneGeometry(30,30),mat('#8e2f2a',{roughness:.85,map:tex(1024,1024,(c,w,h)=>{c.fillStyle='#e8d8d0';c.fillRect(0,0,w,h);speckle(c,w,h,9000,.12)})}),0,0,0,scene,false);floorMesh.rotation.x=-Math.PI/2;
 const barrierTex=tex(512,160,(c,w,h)=>{c.fillStyle='#10306b';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font="700 84px 'Barlow Condensed','Arial Narrow',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText('RALLY',w/2,h/2);c.fillStyle='#ff7a1a';c.beginPath();c.arc(w/2+c.measureText('RALLY').width/2+16,h/2+24,11,0,7);c.fill()});
 const barrier=(x,z,ry)=>{const m=mesh(box(1.4,.7,.04),mat('#ffffff',{map:barrierTex,roughness:.7}),x,.38,z);m.rotation.y=ry};
 for(let i=-2;i<=2;i++)barrier(i*1.43,-4.3,0);
@@ -79,7 +79,8 @@ const pips=tex(64,64,c=>{c.fillStyle='#808080';c.fillRect(0,0,64,64);c.fillStyle
 pips.wrapS=pips.wrapT=THREE.RepeatWrapping;pips.repeat.set(260,260);
 function makePaddle(front,back){
  const g=new THREE.Group(),wood=mat('#ffffff',{map:woodTex,roughness:.5}),dark=mat('#4a2a16',{roughness:.45}),sponge=mat('#e0902f',{roughness:.95});
- const rub=c=>mat(c,{roughness:.55,bumpMap:pips,bumpScale:.00025});
+ const rubs=g.userData.rubs=[];
+ const rub=c=>{const m=mat(c,{roughness:.55,bumpMap:pips,bumpScale:.00025});rubs.push(m);return m};
  mesh(slab(bladeShape(),.006,.0004),wood,0,0,0,g);
  mesh(slab(bladeShape(.985),.0022),sponge,0,0,.0046,g);mesh(slab(bladeShape(.985),.0022),sponge,0,0,-.0046,g);
  mesh(slab(bladeShape(.985),.0018,.0003),rub(front),0,0,.0069,g);mesh(slab(bladeShape(.985),.0018,.0003),rub(back),0,0,-.0069,g);
@@ -95,7 +96,7 @@ const padMeshes=[makePaddle('#c8181e','#15161a'),makePaddle('#15161a','#c8181e')
 
 const paintBall=(c,w,h)=>{c.fillStyle=cfg.ball?'#f4f4ee':'#ff8d1f';c.fillRect(0,0,w,h);c.strokeStyle='#d96b00';c.lineWidth=3;c.strokeRect(-5,h/2,w+10,0);c.fillStyle='#1b1b20';c.font='700 30px sans-serif';c.textAlign='center';for(const x of [w*.25,w*.75]){c.fillText('★★★',x,h*.42);c.fillText('40+',x,h*.66)}};
 const ballTex=tex(512,256,paintBall);
-function repaint(){for(const [t,f] of [[topTex,paintTop],[ballTex,paintBall]]){f(t.image.getContext('2d'),t.image.width,t.image.height);t.needsUpdate=true}trail.forEach(m=>m.material.color.set(cfg.ball?0xffffff:0xffa040))}
+function repaint(){applyLook();for(const [t,f] of [[topTex,paintTop],[ballTex,paintBall]]){f(t.image.getContext('2d'),t.image.width,t.image.height);t.needsUpdate=true}trail.forEach(m=>m.material.color.set(cfg.ball?0xffffff:0xffa040))}
 const ballMesh=mesh(new THREE.SphereGeometry(R,48,32),mat('#ffffff',{map:ballTex,roughness:.35,emissive:0x241000}));
 const flat=(geo,color,op)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m};
 const shadowDot=flat(new THREE.CircleGeometry(R*1.2,24),0x000000,.45);
@@ -132,6 +133,7 @@ function draw(dt){
  padMeshes.forEach((g,i)=>{
   const pd=pads[i],d=side(i),lean=clamp((pd.p.x)*1.6*d,-1,1),s=Math.sin(pd.swing*Math.PI);
   g.position.set(pd.p.x-lean*.045*d,pd.p.y-.02+s*.05,pd.p.z-d*s*.09+d*.022); // contact face sits at pd.p.z
+  if(pd.lunge)g.position.addScaledVector(pd.lunge,s);
   g.rotation.set(-.12-s*.45,i?Math.PI:0,-.5-lean*.85,'XYZ');
  });
  ballMesh.position.copy(ball.p);
@@ -144,18 +146,20 @@ function draw(dt){
   splash.material.opacity=Math.max(0,splash.material.opacity-dt*3);splash.scale.addScalar(dt*5);
   history.unshift((history.length>14?history.pop():V()).copy(ball.p));
  }
- trail.forEach((m,i)=>{const p=history[i+1];m.visible=!!p&&!!cfg.fx&&(state==='play'||!!replay)&&lastSpeed>18;if(p)m.position.copy(p)});
+ spinFx(dt);
+ trail.forEach((m,i)=>{const p=history[i+1];m.visible=!!p&&(!!fxKind||!!cfg.fx&&(state==='play'||!!replay)&&lastSpeed>18);m.scale.setScalar(fxKind?1.5:1);if(p)m.position.copy(p)});
  const portrait=camera.aspect<1,idle=demo&&$('#menu').hidden===false;
  const c=CAMS[replay?2:cfg.cam],pos=camPos.copy(c[0]),look=camAim.copy(c[1]);
  if(idle){pos.set(2.1,1.75,2.9);look.set(portrait?0:-.55,.75,0)}
  else if(cfg.cam===0&&!replay){pos.x+=pads[0].p.x*.22;look.x+=pads[0].p.x*.08}
  if(replay){pos.lerp(V(ball.p.x+1.15,ball.p.y+.4,ball.p.z+(ball.p.z>0?.55:-.55)),slow);look.lerp(ball.p,slow)}
  if(portrait)pos.sub(look).multiplyScalar(1.12).add(look);
+ if(!idle&&!replay)pos.sub(look).multiplyScalar([.87,1,1.17][cfg.zoom]).add(look);
  moveBits(dt);
  if(party){stageParty(dt);pos.copy(bp);look.copy(bl)}
  padMeshes[1].visible=!party;ballMesh.visible=shadowDot.visible=!party;
  const k=1-Math.exp(-dt*(party?2.5:5));camera.position.lerp(pos,k);camLook.lerp(look,k);camera.lookAt(camLook);
- const j=shake*shake*.025;shake=Math.max(0,shake-dt*3.5);
+ const j=cfg.shake?shake*shake*.025:0;shake=Math.max(0,shake-dt*3.5);
  camera.position.x+=rnd(j);camera.position.y+=rnd(j);
  renderer.render(scene,camera);
  if(live){ball.p.copy(live[0]);pads[0].p.copy(live[1]);pads[1].p.copy(live[2])}
@@ -177,10 +181,90 @@ function planReplay(){
 }
 function startReplay(){if(replay||$('#bReplay').hidden)return;replay=planReplay();trailClear();say('Replay')}
 function endReplay(){replay=null;hush();trailClear();say('')}
+// spin you can read at a glance: red and fast rings for topspin, blue for backspin, gold when you can smash it
+const glowTex=tex(128,128,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
+const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,depthWrite:false,transparent:true}));scene.add(halo);
+const spinRings=new THREE.Group();scene.add(spinRings);
+const ringMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,toneMapped:false});
+for(const x of[-1,1])for(const a of[0,Math.PI]){const m=new THREE.Mesh(new THREE.TorusGeometry(R*2.9,R*.34,8,24,2.1),ringMat);m.rotation.set(a,Math.PI/2,0);m.position.x=x*R*.9;spinRings.add(m);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(R*.85,R*1.7,8),ringMat);tip.position.set(Math.cos(2.1)*R*2.9,Math.sin(2.1)*R*2.9,0);tip.rotation.z=2.1;m.add(tip)}
+const SPIN_COL={1:'#ff2d55','-1':'#19c3ff',2:'#ffd21a'};
+let fxKind=0;
+function spinFx(dt){
+ const live=!demo&&!!cfg.spinfx&&state==='play'&&hitter===1;
+ const kind=!live?0:help&&help.y>SMASH_Y+.03?2:Math.abs(lastSpin)>60?Math.sign(lastSpin):0;
+ const m=ballMesh.material;
+ if(kind!==fxKind){fxKind=kind;
+  m.color.setScalar(kind?.12:1);m.emissive.set(kind?SPIN_COL[kind]:'#241000');
+  if(kind){halo.material.color.set(SPIN_COL[kind]);ringMat.color.set(SPIN_COL[kind])}
+  trail.forEach(t=>{t.material.color.set(kind?SPIN_COL[kind]:cfg.ball?'#ffffff':'#ffa040');t.material.blending=kind?THREE.AdditiveBlending:THREE.NormalBlending;t.material.needsUpdate=true});
+  ring.material.color.set(kind?SPIN_COL[kind]:'#ffffff');
+ }
+ halo.visible=!!kind;spinRings.visible=kind===1||kind===-1;
+ if(!kind)return;
+ const beat=Math.sin(clock*(kind===-1?9:22));
+ halo.position.copy(ball.p);halo.scale.setScalar((kind===2?.34:.27)+beat*.035);
+ spinRings.position.copy(ball.p);
+ spinRings.rotation.x+=dt*kind*Math.sign(ball.v.z||1)*(kind>0?16:9); // turns the way the ball does
+}
+/* ultra: reflections, finer shadows, a lit arena with a crowd. Built the first time it is chosen. */
+let arena=null,envMap=null,woodFloor=null;
+function buildArena(){
+ const room=new THREE.Scene();room.background=new THREE.Color(0x07090d);
+ const lamp=(w,d,x,y,z,v)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:new THREE.Color(v,v,v*1.05),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
+ for(const x of[-3,0,3])for(const z of[-3,3])lamp(1.6,.5,x,5,z,7);
+ lamp(12,2,0,1.5,-8,.5);lamp(12,2,0,1.5,8,.35);lamp(2,12,-8,1.5,0,.4);lamp(2,12,8,1.5,0,.4);
+ const pm=new THREE.PMREMGenerator(renderer);envMap=pm.fromScene(room,.03).texture;pm.dispose();
+ woodFloor=tex(1024,1024,(c,w,h)=>{for(let i=0;i<24;i++)for(let y=-Math.random()*400;y<h;){const len=220+Math.random()*380,v=Math.random()*14;c.fillStyle=`hsl(${28+rnd(3)},45%,${34+v}%)`;c.fillRect(i*w/24,y,w/24-1,len-2);
+  c.strokeStyle='rgba(60,30,10,.18)';for(let k=0;k<5;k++){const x=i*w/24+Math.random()*w/24;c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(5),y+len);c.stroke()}y+=len}});
+ woodFloor.wrapS=woodFloor.wrapT=THREE.RepeatWrapping;woodFloor.repeat.set(7,7);
+ arena=new THREE.Group();scene.add(arena);
+ // stands and spectators on three sides
+ const rows=6,per=44,n=rows*per*3,dummy=new THREE.Object3D(),col=new THREE.Color();
+ const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.13,.26,4,10),mat('#ffffff',{roughness:.9}),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.095,14,12),mat('#ffffff',{roughness:.75}),n);
+ let i=0;
+ for(const [ax,az,ry] of[[0,-6.2,0],[-5.6,0,Math.PI/2],[5.6,0,-Math.PI/2]])for(let r=0;r<rows;r++){
+  const back=r*.55,y=.35+r*.34,fx=Math.sin(ry),fz=Math.cos(ry);
+  const step=mesh(box(per*.24+.3,.34,.55),mat('#121722',{roughness:.9}),ax-fx*back,y-.3,az-fz*back,arena,false);step.rotation.y=ry;
+  for(let k=0;k<per;k++,i++){
+   const off=(k-per/2+.5)*.24+rnd(.04),x=ax-fx*back+fz*off,z=az-fz*back-fx*off;
+   dummy.position.set(x,y+.1,z);dummy.rotation.set(0,ry+rnd(.25),rnd(.08));dummy.scale.setScalar(.9+rnd(.1));dummy.updateMatrix();
+   body.setMatrixAt(i,dummy.matrix);body.setColorAt(i,col.setHSL(Math.random(),.2,.07+Math.random()*.14));
+   dummy.position.y+=.33;dummy.updateMatrix();head.setMatrixAt(i,dummy.matrix);head.setColorAt(i,col.setHSL(.06+rnd(.015),.4,.12+Math.random()*.25));
+  }
+ }
+ arena.add(body,head);
+ // lighting rig with glowing lamps
+ const truss=mat('#2a303c',{metalness:.8,roughness:.4}),glow=new THREE.MeshBasicMaterial({color:0xfff6e8,toneMapped:false});
+ for(const z of[-2.6,0,2.6]){mesh(box(7,.08,.08),truss,0,4.3,z,arena,false);
+  for(const x of[-2.2,0,2.2]){mesh(box(.55,.06,.3),glow,x,4.24,z,arena,false);
+   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fb8ff,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));s.position.set(x,4.18,z);s.scale.set(1.3,.7,1);arena.add(s)}}
+ // umpire's table and chair beside the net
+ const wood=mat('#5a3b22',{roughness:.4}),dark=mat('#171b24',{roughness:.5});
+ mesh(box(.5,.04,.8),wood,-1.85,.72,0,arena);for(const x of[-.2,.2])for(const z of[-.35,.35])mesh(cyl(.02,.02,.72),dark,-1.85+x,.36,z,arena);
+ mesh(box(.04,.2,.34),dark,-1.72,.86,0,arena);mesh(box(.4,.05,.4),dark,-2.3,.46,0,arena);mesh(box(.05,.5,.4),dark,-2.5,.73,0,arena);
+ const key=new THREE.SpotLight(0xdfe8ff,.25,16,.7,.9,1);key.position.set(-3,4,2.5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0002;arena.add(key);
+}
+let look3=-1;
+function applyLook(){
+ const u=cfg.gfx===3;if(u&&!arena)buildArena();
+ const floorCol=['#8e2f2a','#1d4f8f','#3a4150'][cfg.floor];
+ floorMesh.material.color.set(u?'#ffffff':floorCol).convertSRGBToLinear();
+ padMeshes[0].userData.rubs[0].color.set(['#c8181e','#1456d6','#12924a','#e0368c'][cfg.paddle]).convertSRGBToLinear();
+ if(look3===+u)return;look3=+u;
+ if(!floorMesh.userData.map)floorMesh.userData.map=floorMesh.material.map;
+ floorMesh.material.map=u?woodFloor:floorMesh.userData.map;floorMesh.material.roughness=u?.42:.85;floorMesh.material.needsUpdate=true;
+ face.roughness=u?.2:.42;ballMesh.material.roughness=u?.22:.35;
+ scene.environment=u?envMap:null;if(arena)arena.visible=u;
+ sun.shadow.mapSize.setScalar(u?4096:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+ sun.intensity=u?.85:1.15;renderer.toneMappingExposure=u?.95:1.05;
+ scene.fog.near=u?10:7;scene.fog.far=u?28:17;
+}
 function resize(){
  const w=canvas.clientWidth||1,h=canvas.clientHeight||1,g=cfg.gfx; // 0 auto, 1 sharp, 2 fast
- renderer.setPixelRatio(g===2?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,g===1?2:1.5,Math.sqrt((g===1?5e6:2.1e6)/(w*h)))*scale);
- sun.castShadow=g===1||g===0&&scale>.6;
+ // ultra draws more pixels than the screen has, for clean edges
+ renderer.setPixelRatio(g===3?Math.min(Math.max(devicePixelRatio*1.25,1.5),2.5,Math.sqrt(9e6/(w*h))):g===2?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,g===1?2:1.5,Math.sqrt((g===1?5e6:1.6e6)/(w*h)))*scale);
+ sun.castShadow=g===1||g===3||g===0&&scale>.6;
  renderer.setSize(w,h,false);camera.aspect=w/h;
  // keep the court's width in view on narrow screens
  camera.fov=camera.aspect<1.3?Math.min(75,2*Math.atan(Math.tan(21*Math.PI/180)*Math.pow(1.3/camera.aspect,.8))*180/Math.PI):42;

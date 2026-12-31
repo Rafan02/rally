@@ -102,3 +102,21 @@ footer{color:var(--dim);font-size:14px;padding-block:24px;border-top:1px solid v
  *,*::before,*::after{animation:none!important;transition:none!important}
  .js .reveal{opacity:1;transform:none}
 }
+/* each section arrives its own way */
+/* never clip to nothing: a fully clipped element is never reported as on screen, so it would stay hidden */
+.js #spin .lab.reveal{transform:none;clip-path:inset(0 65% 0 0 round 20px);transition:clip-path 1s var(--ease),opacity .5s}
+.js #spin .lab.reveal.in{clip-path:inset(0 0 0 0 round 20px)}
+.js #modes .card.reveal:not(.in){transform:perspective(900px) rotateX(-35deg) translateY(60px)}
+.js #modes .card:nth-child(2){transition-delay:.08s}.js #modes .card:nth-child(3){transition-delay:.16s}.js #modes .card:nth-child(4){transition-delay:.24s}.js #modes .card:nth-child(5){transition-delay:.32s}
+.js #online .steps.reveal{opacity:1;transform:none}
+.js #online .steps li{opacity:0;transform:translateX(-40px);transition:opacity .5s,transform .5s var(--ease)}
+.js #online .steps.in li{opacity:1;transform:none}.steps.in li:nth-child(2){transition-delay:.3s}.steps.in li:nth-child(3){transition-delay:.6s}
+.js #online .join.reveal:not(.in){transform:scale(.7)}
+.js #controls .keys.reveal{opacity:1;transform:none}
+.js #controls .keys li{transition:opacity .3s}.js #controls .keys:not(.in) li{opacity:0}
+.js #controls .keys.in kbd{animation:press .5s var(--ease) backwards}
+.keys li:nth-child(2) kbd{animation-delay:.1s}.keys li:nth-child(3) kbd{animation-delay:.2s}.keys li:nth-child(4) kbd{animation-delay:.3s}.keys li:nth-child(5) kbd{animation-delay:.4s}.keys li:nth-child(6) kbd{animation-delay:.5s}
+@keyframes press{from{transform:translateY(-22px);opacity:0}60%{transform:translateY(3px);border-bottom-width:1px}}
+.js .faq details.reveal:not(.in){transform:translateX(70px)}
+.js .final.reveal{opacity:1;transform:none}.js .final h2{transition:letter-spacing .9s var(--ease),opacity .9s}.js .final:not(.in) h2{letter-spacing:.4em;opacity:0}
+@media (prefers-reduced-motion:reduce){.js #spin .lab.reveal{clip-path:none}.js #online .steps li,.js #controls .keys li,.js .final h2{opacity:1;transform:none;letter-spacing:normal}}
