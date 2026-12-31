@@ -192,7 +192,7 @@ const SPIN_COL={1:'#ff2d55','-1':'#19c3ff',2:'#ffd21a'};
 let fxKind=0;
 function spinFx(dt){
  const live=!demo&&!!cfg.spinfx&&state==='play'&&hitter===1;
- const kind=!live?0:help&&help.y>SMASH_Y+.03?2:Math.abs(lastSpin)>60?Math.sign(lastSpin):0;
+ const kind=!live?0:Math.abs(lastSpin)>60?Math.sign(lastSpin):help&&help.y>SMASH_Y+.03?2:0;
  const m=ballMesh.material;
  if(kind!==fxKind){fxKind=kind;
   m.color.setScalar(kind?.12:1);m.emissive.set(kind?SPIN_COL[kind]:'#241000');

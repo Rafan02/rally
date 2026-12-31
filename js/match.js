@@ -91,7 +91,7 @@ function strike(i,off){
   if(!demo&&!cfg.mode&&Math.random()<L.pace*.6)tx=-(Math.sign(pads[0].p.x)||1)*(.4+rnd(.15)); // into the open court
   tz=-d*clamp(.95+rnd(.3)+rnd(L.err*2.6),.3,1.65);
   T=smash?.32:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
-  if(cfg.style===2&&!smash&&!demo){spin=-90-rnd(60);T+=.08}
+  if(!demo&&!smash&&(cfg.style===2||cfg.style===0&&Math.random()<.25)){spin=-90-rnd(60);T+=.08}
   if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
   if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
  }else{
@@ -228,7 +228,7 @@ function update(dt){
   // the ball crossed the paddle face, after its bounce
   const rel=(ball.p.z-pd.p.z)*d,you=!isAI(i);
   if(legal&&ball.v.z*d>0&&rel>=-.04&&rel<(you?.3:.08)){
-   const off=Math.hypot(ball.p.x-pd.p.x,(ball.p.y-pd.p.y)*.6)/(you?REACH[cfg.level]*(cfg.assist?1:1.25):.13); // wider when you position it yourself
+   const off=Math.hypot(ball.p.x-pd.p.x,(ball.p.y-pd.p.y)*.6)/(you?REACH[cfg.level]*(cfg.assist&&!net?1:1.25):.13); // wider when you position it yourself
    if(off<=1)strike(i,off);
    else if(rel>=0)whiff(i);
   }
@@ -251,7 +251,7 @@ function movePads(dt){
    if(dist>1e-5){pd.p.x+=dx/dist*m;pd.p.z+=dz/dist*m}
    pd.p.y+=(clamp(g.y,.82,1.35)-pd.p.y)*Math.min(1,dt*14);
   }else{
-   const a=cfg.assist&&help&&state==='play'&&hitter!==i?HELP[cfg.level]:0;
+   const a=cfg.assist&&!net&&help&&state==='play'&&hitter!==i?HELP[cfg.level]:0;
    const gx=pd.goal.x+(a?(help.x-pd.goal.x)*a:0),gz=pd.goal.z+(a?(help.z-pd.goal.z)*a:0);
    pd.p.x+=clamp(gx-pd.p.x,-9*dt,9*dt);pd.p.z+=clamp(gz-pd.p.z,-6*dt,6*dt);
    // the swing comes from what the player does, not from the assist
