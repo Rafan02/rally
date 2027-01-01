@@ -15,13 +15,14 @@ function step(b,dt){
   p.y=TH+R;v.y*=-.9;
   const jx=-.25*(v.x+w.z*R), jz=-.25*(v.z-w.x*R);
   v.x+=jx;v.z+=jz;w.x+=-1.5*jz/R;w.z+=1.5*jx/R;ev.push('table');
+  if(b.soft<1){v.x*=b.soft;v.z*=b.soft;v.y*=.5+.5*b.soft}
   const ex=Math.abs(p.x)-TW/2,ez=Math.abs(p.z)-TL/2;
   if(ex>0||ez>0){if(ex>0)v.x+=Math.sign(p.x)*ex/R*1.4;if(ez>0)v.z+=Math.sign(p.z)*ez/R*1.4;v.y*=.7;ev.push('edge')} // edge ball kicks away
  }else if(p.y<R){p.y=R;if(v.y<0){v.y*=-.75;v.x*=.8;v.z*=.8;ev.push('floor')}}
  return ev;
 }
 const newBall=()=>({p:V(0,1,0),v:V(),w:V()});
-const copy=b=>({p:b.p.clone(),v:b.v.clone(),w:b.w.clone()});
+const copy=b=>({p:b.p.clone(),v:b.v.clone(),w:b.w.clone(),soft:b.soft});
 // Where does a shot first land (or, for a serve, land the second time)?
 function fly(b,bounces){
  const s=copy(b);let n=0,net=false,first=null;

@@ -25,7 +25,7 @@ function resetBall(){
  const n=cfg.points,turn=score[0]>=n-1&&score[1]>=n-1?score[0]+score[1]:Math.floor((score[0]+score[1])/(n===21?5:2));
  server=(!demo&&cfg.mode)?(cfg.mode===3&&!lesson.i?0:1):(firstServer+turn)%2; // practice, targets and lessons: opponent feeds
  if(!demo&&cfg.mode===2){const n=15-target.balls;target.x=daily?dayRand(n,1)-.5:rnd(.5);target.z=-(.5+(daily?dayRand(n,2):Math.random())*.7)}
- if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-.8;
+ if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-.65;
  state='serve';toss=null;help=null;pads.forEach(p=>{p.whiff=-1;p.lunge&&p.lunge.set(0,0,0)});rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
  timer=isAI(server)?1.1:0;
  hud();
@@ -48,7 +48,7 @@ function hitServe(){
  if(!demo&&cfg.mode===3&&i===1)spin=[0,20,-120,150][lesson.i];
  let b=solveServe(from,aim,-d*(.75+rnd(.25)),spin);
  if((demo||!cfg.mode)&&Math.random()<LET_RATE)b=clipNet(b,true);
- netted=blocked=false;
+ netted=blocked=false;ball.soft=1;
  ball.p.copy(b.p);ball.v.copy(b.v);ball.w.copy(b.w);
  pd.p.x=from.x;pd.p.z=d*1.52;pd.swing=1;
  tape=[];pending=[];state='play';hitter=i;isServe=true;legal=0;ownDone=false;rally=1;
@@ -84,7 +84,7 @@ function aiPlan(i,exact){
 }
 function strike(i,off){
  const pd=pads[i],d=side(i),L=opp();
- let tx,tz,T,spin,effect=0,smash=false,label='';
+ let tx,tz,T,spin,effect=0,smash=false,label='',soft=1;
  const vy=ball.v.y,inSpin=ball.w.x*Math.sign(ball.v.z); // + topspin, - backspin
  if(isAI(i)){
   smash=ball.p.y>1.08&&Math.random()<L.pace;
@@ -106,7 +106,7 @@ function strike(i,off){
   const early=vy>.5,late=vy<-1.2;
   const wild=off*off*[.1,.2,.3][cfg.level]+pw*pw*.08+(early?.05:0); // off-centre and full-power shots stray
   tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild),-.85,.85);
-  tz=-d*(.62+.53*pw+rnd(wild*1.6));
+  tz=-d*(.45+.7*pw+rnd(wild*1.6));soft=Math.min(1,.32+.9*pw);
   const dist=Math.hypot(tx-ball.p.x,tz-ball.p.z); // fixed flight times made short shots crawl
   T=smash?clamp(dist*.07,.14,.24):(.72-.32*pw+Math.max(0,-fwd)*.06)*(early?.9:late?1.1:1)*(1-pw*(1-clamp(dist/2.8,.65,1)));
   // loop beats backspin, chop beats topspin; otherwise the spin bends your return
@@ -119,12 +119,21 @@ function strike(i,off){
  let b=solveShot(ball.p,tx,tz,T,spin);
  b.v.y+=effect;
  if(T>.4&&(demo||!cfg.mode)&&Math.random()<NET_RATE)b=clipNet(b,false);
- ball.v.copy(b.v);ball.w.copy(b.w);
+ b=keepIn(b,tx,T,spin,d);
+ ball.v.copy(b.v);ball.w.copy(b.w);ball.soft=smash?.7:soft;
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
  if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
  if(smash&&label)label+=' '+Math.round(lastSpeed)+' km/h';
  if(label){if(i)emit('g',label);else tag(label)}
  if(smash&&!isAI(i)&&!i&&lastSpeed>=80)award('smash80');
+}
+// where a shot may miss the table without bouncing: Club never, National only off the sides, World class anywhere
+function keepIn(b,tx,T,spin,d){
+ if(cfg.level>1)return b;
+ const bad=s=>{const r=fly(s,1);return Math.abs(r.z)>TL/2||!cfg.level&&Math.abs(r.x)>TW/2};
+ const x=cfg.level?tx:clamp(tx,-.55,.55);
+ for(const depth of[.95,.7,.5]){if(!bad(b))break;b=solveShot(ball.p,x,-d*depth,T,spin)}
+ return b;
 }
 // a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
 function whiff(i){
