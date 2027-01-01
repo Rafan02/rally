@@ -21,9 +21,10 @@ function record(){
 const shotNow=()=>shot.touch||shot.key||shot.mouse;
 
 function resetBall(){
+ keepBest();
  const n=cfg.points,turn=score[0]>=n-1&&score[1]>=n-1?score[0]+score[1]:Math.floor((score[0]+score[1])/(n===21?5:2));
  server=(!demo&&cfg.mode)?(cfg.mode===3&&!lesson.i?0:1):(firstServer+turn)%2; // practice, targets and lessons: opponent feeds
- if(!demo&&cfg.mode===2)target.x=rnd(.5),target.z=-(.5+Math.random()*.7);
+ if(!demo&&cfg.mode===2){const n=15-target.balls;target.x=daily?dayRand(n,1)-.5:rnd(.5);target.z=-(.5+(daily?dayRand(n,2):Math.random())*.7)}
  if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-1;
  state='serve';toss=null;help=null;pads.forEach(p=>{p.whiff=-1;p.lunge&&p.lunge.set(0,0,0)});rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
  timer=isAI(server)?1.1:0;
@@ -123,6 +124,7 @@ function strike(i,off){
  if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
  if(smash&&label)label+=' '+Math.round(lastSpeed)+' km/h';
  if(label){if(i)emit('g',label);else tag(label)}
+ if(smash&&!isAI(i)&&!i&&lastSpeed>=80)award('smash80');
 }
 // a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
 function whiff(i){
@@ -138,7 +140,7 @@ function point(w,why){
  if(!demo&&cfg.mode>=2&&hitter===1&&!legal){state='over';timer=1;pending.push('point');say('Again','Feed missed');return}
  if(!demo&&cfg.mode===3)return drill(false,why);
  state='over';timer=1.5;pending.push('point');
- if(!demo){rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
+ if(!demo){if(rally>=20)award('rally20');rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
  if(!demo&&cfg.mode===1){say(w?'Again':'Good point',why);hud();return}
  if(!demo&&cfg.mode===2)return targetShot(null,why);
  score[w]++;
@@ -182,6 +184,7 @@ function targetShot(at,why){
  target.score+=got;target.balls--;sfx(got?'win':'lose');
  say(got?'+'+got:'Missed',at?Math.round(dist*100)+' cm from centre':why);hud();
  if(target.balls<=0){
+  if(daily){state='end';mode='end';$('#tools').hidden=$('#shots').hidden=true;say('');return dailyEnd()}
   const best=target.score>rec.target;rec.target=Math.max(rec.target,target.score);saveRec();
   state='end';mode='end';$('#tools').hidden=$('#shots').hidden=true;say('');
   screen(best?'New best':'Done',`${target.score} points from 15 balls. Best: ${rec.target}.`,'Play again',false);

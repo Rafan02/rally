@@ -165,6 +165,10 @@ button:hover{border-color:var(--accent)}
 @media (max-width:640px){#lesson{top:64px;left:8px;width:200px;padding:10px}#lesson .art{height:66px}#lesson h2{font-size:22px}}
 @media (max-height:560px){#lesson{top:64px;left:8px;width:180px;padding:8px}#lesson .art{display:none}#lesson h2{font-size:22px}}
 .tabs button{white-space:nowrap;padding-left:5px;padding-right:5px}
+.extra{display:flex;gap:8px;margin:10px 0}
+.extra button{flex:1;min-width:0;border-radius:12px;font:700 18px var(--display)}
+.extra small{display:block;font:500 12px var(--body);opacity:.7}
+.seg[data-key=paddle]{flex-wrap:wrap}.seg[data-key=paddle] button{flex:1 0 22%}
 #guide{position:absolute;left:50%;top:56%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 18px}
 #guide p{margin:4px 0;display:flex;gap:10px;align-items:center}
 #guide b{font:700 28px var(--display);color:var(--accent)}

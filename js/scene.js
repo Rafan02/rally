@@ -129,7 +129,7 @@ function draw(dt){
  if(!cfg.guided&&!demo&&state==='play'&&hitter===0){cfg.guided=1;save()} // shown until the first serve
  $('#guide').hidden=!(mode==='play'&&!demo&&!cfg.guided&&cfg.mode!==3&&state==='serve'&&server===0);
  goalDisc.visible=!demo&&(cfg.mode===2||cfg.mode===3&&lesson.i===1)&&state!=='end';goalDisc.position.set(target.x,TH+.004,target.z);
- $('#bReplay').hidden=!(mode==='play'&&!demo&&!net&&(replay||tape.length>30&&(state==='over'||state==='serve')));
+ $('#bReplay').hidden=!(replay||mode==='play'&&!demo&&!net&&tape.length>30&&(state==='over'||state==='serve'));
  const label=replay?'Skip (R)':'Replay (R)';if($('#bReplay').textContent!==label)$('#bReplay').textContent=label;
  $('#app').classList.toggle('cine',!!replay);
  padMeshes.forEach((g,i)=>{
@@ -182,7 +182,7 @@ function planReplay(){
  return{t:from,done:from-1,to:Math.min(tape.length-1,Math.max(end,l)+45),moments};
 }
 function startReplay(){if(replay||$('#bReplay').hidden)return;replay=planReplay();trailClear();say('Replay')}
-function endReplay(){replay=null;hush();trailClear();say('')}
+function endReplay(){replay=null;if(mode==='end')$('#menu').hidden=false;hush();trailClear();say('')}
 // spin you can read at a glance: red and fast rings for topspin, blue for backspin, gold when you can smash it
 const glowTex=tex(128,128,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
 const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,depthWrite:false,transparent:true}));scene.add(halo);
@@ -252,7 +252,7 @@ function applyLook(){
  const u=cfg.gfx===3;if(u&&!arena)buildArena();
  const floorCol=['#8e2f2a','#1d4f8f','#3a4150'][cfg.floor];
  floorMesh.material.color.set(u?'#ffffff':floorCol).convertSRGBToLinear();
- padMeshes[0].userData.rubs[0].color.set(['#c8181e','#1456d6','#12924a','#e0368c'][cfg.paddle]).convertSRGBToLinear();
+ padMeshes[0].userData.rubs[0].color.set(['#c8181e','#1456d6','#12924a','#e0368c','#1b1b1f','#d9a417','#7b3fe4'][cfg.paddle]).convertSRGBToLinear();
  if(look3===+u)return;look3=+u;
  if(!floorMesh.userData.map)floorMesh.userData.map=floorMesh.material.map;
  floorMesh.material.map=u?woodFloor:floorMesh.userData.map;floorMesh.material.roughness=u?.42:.85;floorMesh.material.needsUpdate=true;

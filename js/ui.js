@@ -23,7 +23,7 @@ function hud(){
  [0,1].forEach(i=>{const r=$('#r'+i);r.classList.toggle('serving',server===i);const pts=r.querySelector('.pts'),val=String(m===2?(i?target.balls:target.score):score[i]);
   if(pts.textContent!==val){pts.textContent=val;pts.classList.remove('pop');void pts.offsetWidth;pts.classList.add('pop')}r.querySelector('.games').textContent=m?'':games[i]});
  $('#r1').hidden=$('#r0').hidden=m===1||m===3;
- $('#cpuName').textContent=net?'FRIEND':m===2?'BALLS LEFT':LEVELS[cfg.level].name;
+ $('#cpuName').textContent=net?'FRIEND':m===2?'BALLS LEFT':cup!==null?CUP[cup][0].toUpperCase():LEVELS[cfg.level].name;
  $('#info').textContent=m===3?`${DRILLS[lesson.i][0]} lesson, ${lesson.n} of 3`:m===2?'Targets':m===1?'Practice':`Game ${Math.min(games[0]+games[1]+1,cfg.best)} of ${cfg.best}, to ${cfg.points}`;
  const mo=$('#momentum');mo.hidden=!(m===0&&points.length);
  mo.textContent='';
@@ -36,7 +36,7 @@ function stats(){
  $('#tRally').textContent=rally;
 }
 function newMatch(isDemo){
- endParty();demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0],smash:[0,0],net:[0,0],out:[0,0],loops:[0,0],chops:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
+ endParty();clearTimeout(hiTimer);best={n:0,tape:null};rally=0;tape=[];demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0],smash:[0,0],net:[0,0],out:[0,0],loops:[0,0],chops:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
  pads[0].goal.set(0,.95,1.65);pads.forEach(p=>{p.iv.set(0,0,0);p.flick=0;p.last.copy(p.goal)});say('');$('#hint').textContent='';
  $('#board').hidden=$('#tele').hidden=$('#tools').hidden=isDemo;$('#shots').hidden=isDemo||!coarse;
  resetBall();stats();
@@ -47,7 +47,8 @@ function tabs(t){
  $('#bGo').hidden=t==='net'&&mode==='menu';
 }
 function list(el,rows){el.textContent='';for(const [k,v] of rows){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;el.append(a,b)}}
-function records(){list($('#records'),[['Matches won',rec.wins+' of '+rec.matches],['Longest rally',rec.rally+' shots'],['Fastest ball',rec.speed+' km/h'],['Targets best',rec.target+' points']])}
+function records(){list($('#records'),[['Matches won',rec.wins+' of '+rec.matches],['Longest rally',rec.rally+' shots'],['Fastest ball',rec.speed+' km/h'],['Targets best',rec.target+' points'],['Daily streak',(rec.day>=dayOf(Date.now()-864e5)?rec.streak:0)+' days'],
+ ...ACH.map(([id,name,how])=>[name,has(id)?'Done':how])])}
 function screen(title,sub,go,opts){
  $('#menu').hidden=false;$('#title').textContent=title;$('#menu').classList.remove('ended','won','lost');$('#menu').classList.toggle('paused',mode==='pause'||mode==='break');$('#sub').textContent=sub;$('#bGo').textContent=go;
  $('.tabs [data-tab=play]').hidden=$('.tabs [data-tab=net]').hidden=!opts;$('#bQuit').hidden=opts;$('#bQuit').textContent=net?'Leave match':'Quit to menu';$('#hint').textContent='';$('#summary').textContent='';
@@ -65,6 +66,8 @@ function start(){
   if(net.role==='guest'||!net.theirs){$('#sub').textContent=net.theirs?'Starting the rematch.':'Rematch offered. Waiting for your friend.';return}
   net.mine=net.theirs=false;send({t:'new'});
  }
+ if(mode==='end'&&cup!==null)return startCup(cupWon&&cup<CUP.length-1?cup+1:0);
+ if(mode==='end'&&daily)return startDaily();
  if(mode==='break'){paused=false;$('#menu').hidden=true;$('#shots').hidden=!coarse;mode='play';resetBall();return}
  jumped=true;
  if(mode==='pause'){paused=false;$('#menu').hidden=true;$('#shots').hidden=!coarse;if(state==='serve'&&server===0)$('#hint').textContent=coarse?'Tap to serve.':'Click or press Space to serve.'}
@@ -76,18 +79,60 @@ function endMatch(w){
  mode='end';say('');$('#tools').hidden=$('#shots').hidden=true;
  if(!net){rec.matches++;if(!w)rec.wins++;saveRec()}
  else if(net.role==='host'){send({t:'end',w,g:games,rally:longest,spd:fastest,tally,ev:net.ev});net.ev=[]}
- screen(w?'Defeat':'Victory',`Games ${games[0]} : ${games[1]}. Longest rally ${longest} shots. Fastest ball ${Math.round(fastest)} km/h.`,'Play again',false);
+ cupWon=!w;
+ screen(cup===null?(w?'Defeat':'Victory'):w?'Knocked out':cup===CUP.length-1?'Champion':'Round won',`Games ${games[0]} : ${games[1]}. Longest rally ${longest} shots. Fastest ball ${Math.round(fastest)} km/h.`,cup===null||!w&&cup===CUP.length-1?'Play again':w?'Start again':'Next: '+CUP[cup+1][0],false);
  const pair=a=>a[0]+' : '+a[1];
  celebrate(!w);
+ if(!net){if(!w){award('win');if(cup===CUP.length-1)award('champ')}hiTimer=setTimeout(highlight,3500)}
  list($('#summary'),[['You : opponent',''],['Winners',pair(tally.winners)],['Errors',pair(tally.errors)],['Points won on serve',pair(tally.onServe)],['Aces',pair(tally.aces)],['Into the net',pair(tally.net)],['Hit out',pair(tally.out)],['Topspin shots',pair(tally.loops)],['Backspin shots',pair(tally.chops)],['Top smash',pair(tally.smash.map(v=>v?v+' km/h':'none'))]]);
 }
-function quit(){leave();mode='menu';newMatch(true);screen('Rally',intro,'Play match',true);options()}
+function quit(){leave();endRun();mode='menu';newMatch(true);screen('Rally',intro,'Play match',true);options()}
 function soundIcon(){const b=$('#bSound');b.classList.toggle('muted',!cfg.sound);b.setAttribute('aria-label',cfg.sound?'Mute sound':'Turn sound on')}
 function toggleSound(){cfg.sound^=1;audio();soundIcon();save()}
 function nextCam(){cfg.cam=(cfg.cam+1)%CAMS.length;save()}
+/* ---------- tournament, daily challenge, achievements, best-rally replay ---------- */
+const CUP=[['Rafi',0,0],['Nadia',1,2],['Tanvir',1,1],['Meher',2,0]]; // name, level, style
+const ACH=[['win','First win','Win a match'],['rally20','Marathon','A 20-shot rally',4],['smash80','Cannon','An 80 km/h smash',5],['champ','Champion','Win the tournament',6],['streak3','Regular','Daily challenge 3 days running']];
+let cup=null,cupWon=false,daily=false,best={n:0,tape:null},hiTimer;
+const dayOf=ms=>new Date(ms).toLocaleDateString('en-CA');
+// the same 15 targets all day: a hash of the date and the ball number
+const dayRand=(n,k)=>{const x=Math.sin(+dayOf(Date.now()).replace(/-/g,'')*.01+n*7.13+k*3.7)*43758.5453;return x-Math.floor(x)};
+const has=id=>(rec.ach||[]).includes(id);
+function award(id){
+ if(demo||has(id))return;
+ rec.ach=[...(rec.ach||[]),id];saveRec();tag('Unlocked: '+ACH.find(a=>a[0]===id)[1]);locks();
+}
+function locks(){
+ for(const [id,,how,paddle] of ACH)if(paddle){const b=$(`.seg[data-key=paddle] [data-v="${paddle}"]`);b.disabled=!has(id);b.title=has(id)?'':'Locked: '+how}
+ const a=ACH.find(a=>a[3]===cfg.paddle);if(a&&!has(a[0])){cfg.paddle=0;repaint();document.querySelectorAll('.seg[data-key=paddle] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='0'))}
+}
+// tournament and daily borrow the level and mode, then give them back
+function endRun(){if(kept&&!net){Object.assign(cfg,kept);kept=null}cup=null;daily=false}
+function run(set,i){
+ if(pend)leave();if(cfg.sound)audio();endRun();
+ kept={mode:cfg.mode,level:cfg.level,style:cfg.style};Object.assign(cfg,set);
+ if(i===undefined)daily=true;else cup=i;
+ $('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
+}
+function startCup(i){const [name,level,style]=CUP[i];run({mode:0,level,style},i);tag(`Round ${i+1} of ${CUP.length}: ${name}`)}
+function startDaily(){run({mode:2,level:1,style:0});tag('Daily challenge')}
+function dailyEnd(){
+ const today=dayOf(Date.now());
+ if(rec.day!==today){rec.streak=rec.day===dayOf(Date.now()-864e5)?rec.streak+1:1;rec.day=today;rec.dayBest=0}
+ const top=target.score>rec.dayBest;rec.dayBest=Math.max(rec.dayBest,target.score);saveRec();
+ screen('Done',`${target.score} points. Today's best: ${rec.dayBest}. Streak: ${rec.streak} day${rec.streak>1?'s':''}.`,'Try again',false);
+ celebrate(top);if(rec.streak>=3)award('streak3');
+}
+function keepBest(){if(!demo&&!net&&rally>best.n&&tape.length>30)best={n:rally,tape:tape.slice()}}
+function highlight(){
+ keepBest();
+ if(mode!=='end'||calm||best.n<4||replay)return;
+ endParty();tape=best.tape;$('#menu').hidden=true;replay=planReplay();trailClear();say('Best rally',best.n+' shots');
+}
+$('#bTour').onclick=()=>startCup(0);$('#bDaily').onclick=startDaily;
 $('#bGo').onclick=start;$('#bQuit').onclick=quit;$('#bPause').onclick=pause;
 $('#bCam').onclick=e=>{nextCam();e.target.blur()};$('#bSound').onclick=e=>{toggleSound();e.target.blur()};
-soundIcon();
+soundIcon();locks();
 {const e=$('#sens'),paint=()=>{$('#sensOut').textContent=Math.round(cfg.sens*100)+'%';e.style.setProperty('--fill',(cfg.sens-.5)/1.5*100+'%')};
  e.value=cfg.sens;e.oninput=()=>{cfg.sens=+e.value;save();paint()};paint()}
 document.querySelectorAll('.seg').forEach(seg=>{
@@ -154,7 +199,7 @@ function options(){
 const help_=()=>{if(mode==='end')return;pause();tabs('how')};$('#bHelp').onclick=e=>{e.currentTarget.blur();help_()};
 $('#bFull').onclick=e=>{fullscreen();e.target.blur()};$('#bReplay').onclick=e=>{replay?endReplay():startReplay();e.target.blur()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tabs(b.dataset.tab);
-$('#bReset').onclick=e=>{const b=e.target;if(b.textContent!=='Press again to reset'){b.textContent='Press again to reset';return}rec={...blank};saveRec();records();b.textContent='Reset records'};
+$('#bReset').onclick=e=>{const b=e.target;if(b.textContent!=='Press again to reset'){b.textContent='Press again to reset';return}rec={...blank};saveRec();records();locks();b.textContent='Reset records'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 
