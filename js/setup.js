@@ -18,7 +18,7 @@ function opp(){
  const L={...LEVELS[cfg.level]};
  if(cfg.style===1){L.pace=Math.min(1,L.pace+.25);L.err*=1.3}
  if(cfg.style===2){L.speed*=1.25;L.miss*=.5;L.pace*=.4}
- if(cfg.mode){L.miss=0;L.err=.03;L.speed=Math.max(L.speed,3)}
+ if(cfg.mode){L.miss=0;L.err=.03;L.speed=Math.max(L.speed,8)}
  return L;
 }
 

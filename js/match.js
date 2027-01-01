@@ -6,7 +6,7 @@ const side=i=>i?-1:1;
 let score=[0,0],games=[0,0],firstServer=0,server=0,state='serve',hitter=0,isServe=true,legal=0,ownDone=false,rally=0,timer=1,demo=true,paused=false,longest=0,fastest=0,plan=null,landing=null,lastSpin=0,lastSpeed=0;
 let shot={mouse:0,key:0,touch:0},keys=new Set(),points=[],tally,target={x:0,z:-.9,balls:15,score:0},shake=0,netted=false,blocked=false,toss=null,help=null,pvol=1,tape=[],replay=null,pending=[],steps=0;
 let net=null,pend=null,kept=null,brk=null,lesson={i:0,n:0},lastShot=0;
-const DRILLS=[['Serve','Click, tap or press Space to serve.'],['Aim','Land your return in the ring. Sweep sideways to aim.'],['Loop','Backspin is coming. Hold left button or Z as you hit.'],['Chop','Topspin is coming. Hold right button or X as you hit.']];
+const DRILLS=[['Serve','Click, tap or press Space to serve.'],['Aim','Land your return in the ring. Sweep sideways to aim.'],['Loop','Backspin is coming. Swing forward as you hit, or hold left button or Z.'],['Chop','Topspin is coming. Pull back as you hit, or hold right button or X.']];
 const isAI=i=>demo||(i===1&&!net); // online, side 1 is the other player
 const send=m=>{try{if(net&&net.conn&&net.conn.open)net.conn.send(m)}catch(e){}};
 const emit=(...e)=>{if(net&&net.role==='host')net.ev.push(e)};
@@ -47,7 +47,7 @@ function hitServe(){
  let spin=isAI(i)?rnd(60)+40*L.pace:clamp(-pd.iv.z*60*d,-120,160);
  if(!demo&&cfg.mode===3&&i===1)spin=[0,20,-120,150][lesson.i];
  let b=solveServe(from,aim,-d*(.75+rnd(.25)),spin);
- if(Math.random()<LET_RATE)b=clipNet(b,true);
+ if((demo||!cfg.mode)&&Math.random()<LET_RATE)b=clipNet(b,true);
  netted=blocked=false;
  ball.p.copy(b.p);ball.v.copy(b.v);ball.w.copy(b.w);
  pd.p.x=from.x;pd.p.z=d*1.52;pd.swing=1;
@@ -118,7 +118,7 @@ function strike(i,off){
  }
  let b=solveShot(ball.p,tx,tz,T,spin);
  b.v.y+=effect;
- if(T>.4&&Math.random()<NET_RATE)b=clipNet(b,false);
+ if(T>.4&&(demo||!cfg.mode)&&Math.random()<NET_RATE)b=clipNet(b,false);
  ball.v.copy(b.v);ball.w.copy(b.w);
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
  if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
@@ -168,7 +168,7 @@ function point(w,why){
 // lessons: three good shots move on to the next drill
 function drill(ok,why){
  state='over';timer=1.3;pending.push('point');sfx(ok?'win':'lose');
- const tip=hitter?'Get your paddle to the ball':['Try the serve again','Missed the ring','Hold left button or Z as you hit','Hold right button or X as you hit'][lesson.i];
+ const tip=hitter?'Get your paddle to the ball':['Try the serve again','Missed the ring','Swing forward, or hold left button or Z','Pull back, or hold right button or X'][lesson.i];
  say(ok?'Good':'Again',ok?'':why||tip);
  if(ok&&++lesson.n===3){lesson.i++;lesson.n=0}
  if(lesson.i===DRILLS.length){

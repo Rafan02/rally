@@ -9,7 +9,7 @@ function say(t,s=''){const m=$('#msg');
 let tagTimer;
 function tag(t){const e=$('#tag');e.textContent=t;e.classList.add('on');clearTimeout(tagTimer);tagTimer=setTimeout(()=>e.classList.remove('on'),700)}
 // each lesson has its own card, art and motion
-const CARDS=[['Serve','Click, tap or press Space.'],['Aim','Sweep sideways as you hit to land in the ring.'],['Loop','Blue ball. Hold left button or Z as you hit.'],['Chop','Red ball. Hold right button or X as you hit.']];
+const CARDS=[['Serve','Click, tap or press Space.'],['Aim','Sweep sideways as you hit to land in the ring.'],['Loop','Blue ball. Swing forward, or hold left button or Z.'],['Chop','Red ball. Pull back, or hold right button or X.']];
 function lessonCard(result){
  const e=$('#lesson'),on=!demo&&cfg.mode===3&&state!=='end';e.hidden=!on;if(!on){e.dataset.l='';return}
  const [t,p]=CARDS[lesson.i];
