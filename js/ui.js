@@ -61,6 +61,7 @@ function start(){
   send({t:'new'});
  }
  if(mode==='break'){paused=false;$('#menu').hidden=true;$('#shots').hidden=!coarse;mode='play';resetBall();return}
+ jumped=true;
  if(mode==='pause'){paused=false;$('#menu').hidden=true;$('#shots').hidden=!coarse;if(state==='serve'&&server===0)$('#hint').textContent=coarse?'Tap to serve.':'Click or press Space to serve.'}
  else{$('#menu').hidden=true;newMatch(false)}
  mode='play';document.activeElement&&document.activeElement.blur();
@@ -90,27 +91,29 @@ document.querySelectorAll('.seg').forEach(seg=>{
 });
 
 // pointer: x places the paddle across, y moves it toward or away from the net
-let lastTouch=null,moved=0;
+let lastTouch=null,moved=0,finger=null,jumped=true;
 function aimAt(x,z){pads[0].goal.x=clamp(x,-1.15,1.15);pads[0].goal.z=clamp(z,.7,2.2)}
+canvas.addEventListener('pointerenter',()=>jumped=true);
 canvas.addEventListener('pointermove',e=>{
- if(mode!=='play')return;
+ if(mode!=='play'){jumped=true;return}
  const r=canvas.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width,ny=(e.clientY-r.top)/r.height;
  const flip=cfg.cam===2; // side view: left and right of screen follow the table's length
  if(e.pointerType==='touch'){
-  if(!lastTouch)return;
+  if(!lastTouch||e.pointerId!==finger)return;
   const dx=(e.clientX-lastTouch[0])/r.width*2.6,dy=(e.clientY-lastTouch[1])/r.height*3;
   lastTouch=[e.clientX,e.clientY];moved+=Math.abs(dx)+Math.abs(dy);
   aimAt(pads[0].goal.x+(flip?dy:dx)*cfg.sens,pads[0].goal.z+(flip?-dx:dy)*cfg.sens);
  }else if(flip)aimAt((ny-.6)*3*cfg.sens,1.6-(nx-.7)*2.5*cfg.sens);
  else aimAt((nx-.5)*2.6*cfg.sens,1.65+(ny-.7)*2.2*cfg.sens);
+ if(jumped&&e.pointerType!=='touch'){jumped=false;pads[0].last.copy(pads[0].goal)}
 });
 canvas.addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'){lastTouch=[e.clientX,e.clientY];moved=0;canvas.setPointerCapture(e.pointerId);return}
+ if(e.pointerType==='touch'){if(lastTouch)return;finger=e.pointerId;lastTouch=[e.clientX,e.clientY];moved=0;canvas.setPointerCapture(e.pointerId);return}
  shot.mouse=e.button===2?-1:e.button?0:1;
  if(mode==='play'&&server===0&&e.button===0)serve();
 });
-canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){if(moved<.08&&mode==='play'&&server===0)serve();lastTouch=null}});
-canvas.addEventListener('pointercancel',()=>lastTouch=null);
+canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&e.pointerId===finger){if(moved<.08&&mode==='play'&&server===0)serve();lastTouch=null}});
+canvas.addEventListener('pointercancel',e=>{if(e.pointerId===finger)lastTouch=null});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerup',e=>{if(e.pointerType!=='touch')shot.mouse=0});
 for(const b of document.querySelectorAll('#shots button')){

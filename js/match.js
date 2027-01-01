@@ -83,7 +83,7 @@ function aiPlan(i,exact){
 }
 function strike(i,off){
  const pd=pads[i],d=side(i),L=opp();
- let tx,tz,T,spin,effect=0,smash=false;
+ let tx,tz,T,spin,effect=0,smash=false,label='';
  const vy=ball.v.y,inSpin=ball.w.x*Math.sign(ball.v.z); // + topspin, - backspin
  if(isAI(i)){
   smash=ball.p.y>1.08&&Math.random()<L.pace;
@@ -112,8 +112,7 @@ function strike(i,off){
   const countered=inSpin<0?fwd>.3:fwd<-.3;
   if(!countered)effect=clamp(inSpin/350,-1,1)*SPIN_EFFECT[cfg.level];
   spin=fwd>=0?40+300*pw:260*fwd;
-  const label=smash?'Smash':off<.25?'Sweet spot':off>.8?'Off the edge':h===1?'Loop':h===-1?'Chop':early?'Early':late?'Late':'';
-  if(label){if(i)emit('g',label);else tag(label)}
+  label=smash?'Smash':off<.25?'Sweet spot':off>.8?'Off the edge':h===1?'Loop':h===-1?'Chop':early?'Early':late?'Late':'';
   if(!i){lastShot=smash||fwd>.3?1:fwd<-.3?-1:0;if(smash)shake=1}
  }
  let b=solveShot(ball.p,tx,tz,T,spin);
@@ -121,6 +120,8 @@ function strike(i,off){
  if(T>.4&&Math.random()<NET_RATE)b=clipNet(b,false);
  ball.v.copy(b.v);ball.w.copy(b.w);
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
+ if(smash&&label)label+=' '+Math.round(lastSpeed)+' km/h';
+ if(label){if(i)emit('g',label);else tag(label)}
 }
 // a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
 function whiff(i){
