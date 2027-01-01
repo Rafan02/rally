@@ -158,7 +158,7 @@ function point(w,why){
   games[w]++;
   if(games[w]>cfg.best/2){state='end';hud();if(!demo)return endMatch(w);games=[0,0];score=[0,0];state='over'}
   else{text=w?'Game lost':'Game won';theirs=w?'Game won':'Game lost';if(!w&&!demo){burst(T0,200,{spread:2.2,up:3.5,life:3});sfx('fanfare')}sub=score.join(' : ');if(!demo&&!net)brk={w,sub};score=[0,0];points=[];firstServer=1-firstServer;timer=2.4}
- }else if(a>=n-1&&a>o&&!demo)sub=(games[w]+1>cfg.best/2?'Match point':'Game point')+'. '+why;
+ }else if(a>=n-1&&a>o&&!demo)sub=(games[w]+1>cfg.best/2?'Match point':'Game point')+'. '+why,timer=2.2;
  if(!demo)tell(text,sub,theirs,sub.split(' : ').reverse().join(' : '));
  hud();
 }

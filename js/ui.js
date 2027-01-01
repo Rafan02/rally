@@ -1,7 +1,11 @@
 'use strict';
 /* ---------- interface ---------- */
 const coarse=matchMedia('(pointer: coarse)').matches;
-function say(t,s=''){const m=$('#msg');m.textContent=t;if(t&&s){const e=document.createElement('small');e.textContent=s;m.append(e)}m.classList.toggle('on',!!t)}
+function say(t,s=''){const m=$('#msg');
+ const p=s.match(/^(Match|Game) point\.? ?(.*)/); // the stakes are the headline, who scored goes under it
+ if(p){s=t+(p[2]?'. '+p[2]:'');t=p[1]+' point'}
+ if(t)m.classList.toggle('big',!!p||/^Game (won|lost)$/.test(t));
+ m.textContent=t;if(t&&s){const e=document.createElement('small');e.textContent=s;m.append(e)}m.classList.toggle('on',!!t)}
 let tagTimer;
 function tag(t){const e=$('#tag');e.textContent=t;e.classList.add('on');clearTimeout(tagTimer);tagTimer=setTimeout(()=>e.classList.remove('on'),700)}
 // each lesson has its own card, art and motion

@@ -165,6 +165,10 @@ button:hover{border-color:var(--accent)}
 @media (max-width:640px){#lesson{top:64px;left:8px;width:200px;padding:10px}#lesson .art{height:66px}#lesson h2{font-size:22px}}
 @media (max-height:560px){#lesson{top:64px;left:8px;width:180px;padding:8px}#lesson .art{display:none}#lesson h2{font-size:22px}}
 .tabs button{white-space:nowrap;padding-left:5px;padding-right:5px}
+#msg.big{top:50%;translate:0 -50%;font-size:clamp(52px,11vw,128px);line-height:1;text-transform:uppercase;text-shadow:0 4px 32px #000,0 0 2px #000}
+#msg.big small{font-size:clamp(16px,2.4vw,24px);margin-top:12px;text-transform:none}
+@media (prefers-reduced-motion:no-preference){#msg.big.on{animation:big-in .35s cubic-bezier(.2,1.4,.4,1)}}
+@keyframes big-in{from{scale:1.6;opacity:0}}
 #app:has(#menu[hidden]){cursor:none}
 legend output{margin-left:8px;font-variant-numeric:tabular-nums;color:var(--fg)}
 input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(255,122,26,.45)}input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(255,122,26,.45)}
