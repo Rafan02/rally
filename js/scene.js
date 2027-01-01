@@ -126,6 +126,8 @@ function draw(dt){
    ball.p.fromArray(m,0);pads[0].p.fromArray(m,3);pads[1].p.fromArray(m,6);
   }
  }
+ if(!cfg.guided&&!demo&&state==='play'&&hitter===0){cfg.guided=1;save()} // shown until the first serve
+ $('#guide').hidden=!(mode==='play'&&!demo&&!cfg.guided&&cfg.mode!==3&&state==='serve'&&server===0);
  goalDisc.visible=!demo&&(cfg.mode===2||cfg.mode===3&&lesson.i===1)&&state!=='end';goalDisc.position.set(target.x,TH+.004,target.z);
  $('#bReplay').hidden=!(mode==='play'&&!demo&&!net&&(replay||tape.length>30&&(state==='over'||state==='serve')));
  const label=replay?'Skip (R)':'Replay (R)';if($('#bReplay').textContent!==label)$('#bReplay').textContent=label;

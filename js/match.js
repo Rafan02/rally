@@ -120,6 +120,7 @@ function strike(i,off){
  if(T>.4&&Math.random()<NET_RATE)b=clipNet(b,false);
  ball.v.copy(b.v);ball.w.copy(b.w);
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
+ if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
  if(smash&&label)label+=' '+Math.round(lastSpeed)+' km/h';
  if(label){if(i)emit('g',label);else tag(label)}
 }
@@ -147,7 +148,7 @@ function point(w,why){
  if(!demo){
   points.push(w);
   const winner=why==='Winner'||why==='Double bounce';
-  if(winner)tally.winners[w]++;else tally.errors[1-w]++;
+  if(winner)tally.winners[w]++;else{tally.errors[1-w]++;if(why==='Into the net')tally.net[1-w]++;else if(why==='Out')tally.out[1-w]++}
   if(w===server)tally.onServe[w]++;
   if(rally===1&&w===server)tally.aces[w]++;
   if(!w&&cfg.fx)burst(ball.p,24,{spread:.8,up:1.6,life:1.4});

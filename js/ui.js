@@ -36,7 +36,7 @@ function stats(){
  $('#tRally').textContent=rally;
 }
 function newMatch(isDemo){
- endParty();demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
+ endParty();demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0],smash:[0,0],net:[0,0],out:[0,0],loops:[0,0],chops:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
  pads[0].goal.set(0,.95,1.65);pads.forEach(p=>{p.iv.set(0,0,0);p.flick=0;p.last.copy(p.goal)});say('');$('#hint').textContent='';
  $('#board').hidden=$('#tele').hidden=$('#tools').hidden=isDemo;$('#shots').hidden=isDemo||!coarse;
  resetBall();stats();
@@ -61,8 +61,9 @@ function start(){
  if(cfg.sound)audio();
  if(pend)leave();
  if(net&&mode==='end'){
-  if(net.role==='guest'){send({t:'again'});$('#sub').textContent='Waiting for your friend.';return}
-  send({t:'new'});
+  net.mine=true;send({t:'again'});
+  if(net.role==='guest'||!net.theirs){$('#sub').textContent=net.theirs?'Starting the rematch.':'Rematch offered. Waiting for your friend.';return}
+  net.mine=net.theirs=false;send({t:'new'});
  }
  if(mode==='break'){paused=false;$('#menu').hidden=true;$('#shots').hidden=!coarse;mode='play';resetBall();return}
  jumped=true;
@@ -78,7 +79,7 @@ function endMatch(w){
  screen(w?'Defeat':'Victory',`Games ${games[0]} : ${games[1]}. Longest rally ${longest} shots. Fastest ball ${Math.round(fastest)} km/h.`,'Play again',false);
  const pair=a=>a[0]+' : '+a[1];
  celebrate(!w);
- list($('#summary'),[['You : opponent',''],['Winners',pair(tally.winners)],['Errors',pair(tally.errors)],['Points won on serve',pair(tally.onServe)],['Aces',pair(tally.aces)]]);
+ list($('#summary'),[['You : opponent',''],['Winners',pair(tally.winners)],['Errors',pair(tally.errors)],['Points won on serve',pair(tally.onServe)],['Aces',pair(tally.aces)],['Into the net',pair(tally.net)],['Hit out',pair(tally.out)],['Topspin shots',pair(tally.loops)],['Backspin shots',pair(tally.chops)],['Top smash',pair(tally.smash.map(v=>v?v+' km/h':'none'))]]);
 }
 function quit(){leave();mode='menu';newMatch(true);screen('Rally',intro,'Play match',true);options()}
 function soundIcon(){const b=$('#bSound');b.classList.toggle('muted',!cfg.sound);b.setAttribute('aria-label',cfg.sound?'Mute sound':'Turn sound on')}

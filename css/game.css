@@ -165,6 +165,12 @@ button:hover{border-color:var(--accent)}
 @media (max-width:640px){#lesson{top:64px;left:8px;width:200px;padding:10px}#lesson .art{height:66px}#lesson h2{font-size:22px}}
 @media (max-height:560px){#lesson{top:64px;left:8px;width:180px;padding:8px}#lesson .art{display:none}#lesson h2{font-size:22px}}
 .tabs button{white-space:nowrap;padding-left:5px;padding-right:5px}
+#guide{position:absolute;left:50%;top:56%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 18px}
+#guide p{margin:4px 0;display:flex;gap:10px;align-items:center}
+#guide b{font:700 28px var(--display);color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){#guide p:first-child b{animation:nudge 1s ease-in-out infinite alternate}#guide p:last-child b{animation:nudge 1s ease-in-out infinite alternate-reverse}}
+@keyframes nudge{from{translate:0 3px}to{translate:0 -3px}}
+@media (max-width:640px){#bReplay{bottom:170px}}
 #msg.big{top:50%;translate:0 -50%;font-size:clamp(52px,11vw,128px);line-height:1;text-transform:uppercase;text-shadow:0 4px 32px #000,0 0 2px #000}
 #msg.big small{font-size:clamp(16px,2.4vw,24px);margin-top:12px;text-transform:none}
 @media (prefers-reduced-motion:no-preference){#msg.big.on{animation:big-in .35s cubic-bezier(.2,1.4,.4,1)}}

@@ -62,16 +62,23 @@ function netData(m){
  if(net.role==='host'){
   if(m.t==='i'&&nums([m.x,m.z,m.shot],3))net.in={x:clamp(-m.x,-1.15,1.15),z:-clamp(m.z,.7,2.2),shot:Math.sign(m.shot)}; // their end of the table is mirrored
   else if(m.t==='serve'&&server===1&&state==='serve')serve();
-  else if(m.t==='again'&&mode==='end')start();
+  else if(m.t==='again'&&mode==='end')offered();
   return;
  }
  if(m.t==='s')applySnapshot(m);
- else if(m.t==='new'){mode='menu';$('#menu').hidden=true;newMatch(false);mode='play'}
+ else if(m.t==='again'&&mode==='end')offered();
+ else if(m.t==='new'){net.mine=net.theirs=false;mode='menu';$('#menu').hidden=true;newMatch(false);mode='play'}
  else if(m.t==='end'&&nums(m.g,2)&&nums([m.w,m.rally,m.spd],3)&&m.tally){
   events(m.ev);games=[m.g[1],m.g[0]];longest=m.rally;fastest=m.spd;
-  for(const k of ['winners','errors','aces','onServe']){const a=m.tally[k];if(nums(a,2))tally[k]=[a[1],a[0]]}
+  for(const k of Object.keys(tally)){const a=m.tally[k];if(nums(a,2))tally[k]=[a[1],a[0]]}
   state='end';hud();endMatch(m.w?0:1);
  }
+}
+// the friend asked for a rematch: start if this side already did, else offer it
+function offered(){
+ net.theirs=true;
+ if(net.mine){if(net.role==='host')start();return}
+ $('#sub').textContent='Your friend wants a rematch.';$('#bGo').textContent='Accept rematch';
 }
 // play back what happened on the host, seen from this end
 function events(list){
