@@ -25,7 +25,7 @@ function resetBall(){
  const n=cfg.points,turn=score[0]>=n-1&&score[1]>=n-1?score[0]+score[1]:Math.floor((score[0]+score[1])/(n===21?5:2));
  server=(!demo&&cfg.mode)?(cfg.mode===3&&!lesson.i?0:1):(firstServer+turn)%2; // practice, targets and lessons: opponent feeds
  if(!demo&&cfg.mode===2){const n=15-target.balls;target.x=daily?dayRand(n,1)-.5:rnd(.5);target.z=-(.5+(daily?dayRand(n,2):Math.random())*.7)}
- if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-1;
+ if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-.8;
  state='serve';toss=null;help=null;pads.forEach(p=>{p.whiff=-1;p.lunge&&p.lunge.set(0,0,0)});rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
  timer=isAI(server)?1.1:0;
  hud();
@@ -106,9 +106,9 @@ function strike(i,off){
   const early=vy>.5,late=vy<-1.2;
   const wild=off*off*[.1,.2,.3][cfg.level]+pw*pw*.08+(early?.05:0); // off-centre and full-power shots stray
   tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild),-.85,.85);
-  tz=-d*(.85+.3*fwd+rnd(wild*1.6));
+  tz=-d*(.62+.53*pw+rnd(wild*1.6));
   const dist=Math.hypot(tx-ball.p.x,tz-ball.p.z); // fixed flight times made short shots crawl
-  T=smash?clamp(dist*.07,.14,.24):(.64-.24*pw+Math.max(0,-fwd)*.12)*(early?.9:late?1.1:1)*(fwd<0?1:clamp(dist/2.8,.65,1));
+  T=smash?clamp(dist*.07,.14,.24):(.72-.32*pw+Math.max(0,-fwd)*.06)*(early?.9:late?1.1:1)*(1-pw*(1-clamp(dist/2.8,.65,1)));
   // loop beats backspin, chop beats topspin; otherwise the spin bends your return
   const countered=inSpin<0?fwd>.3:fwd<-.3;
   if(!countered)effect=clamp(inSpin/350,-1,1)*SPIN_EFFECT[cfg.level];

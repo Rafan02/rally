@@ -65,7 +65,7 @@ function solveServe(from,tx,tz,spin){
 }
 
 // Lower a good shot until it clips the tape and still drops in. Rare, so net drama stays special.
-const NET_RATE=.035,LET_RATE=.025;
+const NET_RATE=.05,LET_RATE=.025;
 function clipNet(b,serve){
  const dir=Math.sign(b.v.z);
  // a serve bounces on your side first, so it also needs other forward speeds to reach the tape
