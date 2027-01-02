@@ -73,10 +73,10 @@ function aiPlan(i,exact){
    if(e==='floor')return null;
   }
   // strike as the ball starts to drop, or before it gets too deep
-  if(n&&(s.v.y<0||Math.abs(s.p.z)>1.7)&&s.p.z*d>.35){
+  if(n&&(s.v.y<0||Math.abs(s.p.z)>1.7)&&s.p.z*d>.12){
    if(exact)return{x:s.p.x,y:s.p.y,z:s.p.z};
    // fast, spinning and wide balls are harder to read
-   const miss=Math.random()<L.miss*(.4+lastSpeed/35+Math.abs(lastSpin)/150+Math.abs(s.p.x-pads[i].p.x)*1.5);
+   const miss=!(cfg.level===2&&isServe)&&Math.random()<L.miss*(.4+lastSpeed/35+Math.abs(lastSpin)/150+Math.abs(s.p.x-pads[i].p.x)*1.5);
    return{x:s.p.x+(miss?(Math.random()<.5?-.19:.19):rnd(.02)),y:s.p.y,z:s.p.z,wait:demo||cfg.mode?0:REACT[cfg.level]};
   }
  }
@@ -93,7 +93,7 @@ function strike(i,off){
   tz=-d*clamp(.95+rnd(.3)+rnd(L.err*2.6),.3,1.65);
   T=smash?.27:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
   if(!demo&&!cfg.mode&&cfg.level&&!smash&&Math.random()<.2)curl=(Math.random()<.5?-1:1)*(90+rnd(40));
-  tx=clamp(tx-d*inSide/200*L.err,-.9,.9);
+  const wide=[.9,.72,.68][cfg.level];tx=clamp(tx-d*inSide/200*L.err,-wide,wide);tz=-d*Math.min(Math.abs(tz),[1.65,1.33,1.27][cfg.level]);
   if(!demo&&!smash&&(cfg.style===2||cfg.style===0&&Math.random()<.25)){spin=-90-rnd(60);T+=.08}
   if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
   if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
@@ -110,7 +110,7 @@ function strike(i,off){
   // a fast sideways brush curves the ball; their sidespin pushes your return unless you brush too
   if(Math.abs(pd.iv.x)>1.2)curl=clamp(pd.iv.x*70,-200,200)*d;
   tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild)-(curl?0:d*inSide/200*[.12,.22,.32][cfg.level]),-.85,.85);
-  tz=-d*(.45+.7*pw+rnd(wild*1.6));soft=Math.min(1,.32+.9*pw);
+  tz=-d*(.45+.7*pw+rnd(wild*1.6));soft=Math.min(1,(fwd<-.3?.6:.32)+.9*pw);
   const dist=Math.hypot(tx-ball.p.x,tz-ball.p.z); // fixed flight times made short shots crawl
   T=smash?clamp(dist*.07,.14,.24):(.72-.32*pw+Math.max(0,-fwd)*.06)*(early?.9:late?1.1:1)*(1-pw*(1-clamp(dist/2.8,.65,1)));
   // loop beats backspin, chop beats topspin; otherwise the spin bends your return
@@ -121,6 +121,8 @@ function strike(i,off){
   if(!i){lastShot=smash||fwd>.3?1:fwd<-.3?-1:0;if(smash)shake=1}
  }
  let b=solveShot(ball.p,tx,tz,T,spin,curl);
+ // close to the net a fast shot cannot clear it: the CPU lifts the ball instead
+ if(isAI(i))for(const k of[.15,.3,.5]){const r=fly(b,1);if(!r.net&&Math.sign(r.z)===-d)break;b=solveShot(ball.p,tx,tz,T+k,spin,curl)}
  b.v.y+=effect;
  if(T>.4&&(demo||!cfg.mode)&&Math.random()<NET_RATE)b=clipNet(b,false);
  b=keepIn(b,tx,T,spin,d,curl,smash);

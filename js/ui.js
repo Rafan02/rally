@@ -182,7 +182,7 @@ document.querySelectorAll('.seg').forEach(seg=>{
 
 // pointer: x places the paddle across, y moves it toward or away from the net
 let lastTouch=null,moved=0,finger=null,jumped=true;
-function aimAt(x,z){pads[0].goal.x=clamp(x,-1.15,1.15);pads[0].goal.z=clamp(z,.7,2.2)}
+function aimAt(x,z){pads[0].goal.x=clamp(x,-1.15,1.15);pads[0].goal.z=clamp(z,.12,2.2)}
 canvas.addEventListener('pointerenter',()=>jumped=true);
 canvas.addEventListener('pointermove',e=>{
  if(mode!=='play'){jumped=true;return}
