@@ -19,7 +19,7 @@ async function online(role){
  const code=role==='host'?newCode():$('#code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{5}$/.test(code))return status('A room code is 5 letters or numbers.');
  leave();if(cfg.sound)audio();status(role==='host'?'Creating your room...':'Connecting...',true);
- const me=pend={role,conn:null,peer:null,n:0,ev:[],in:{x:0,z:-1.65,shot:0},seen:Date.now(),hit:''};
+ const me=pend={role,conn:null,peer:null,n:0,ev:[],in:{x:0,z:-1.65,shot:0},seen:Date.now(),hit:'',ranked:role==='host'&&$('#ranked').checked};
  const fail=t=>{if(pend===me||net===me){leave();status(t)}};
  try{await loadPeer()}catch(e){return fail(offline)}
  if(pend!==me)return;
@@ -50,10 +50,15 @@ function lockFair(on){
  for(const e of document.querySelectorAll('.seg[data-key=speed] button,.seg[data-key=assist] button,#sens'))e.disabled=on;
  $('#fair').hidden=!on;
 }
+// the host asks the server for a match ticket and shares it; only these two can report the result
+function rankStart(){
+ const n=net;if(!n||n.role!=='host'||!n.ranked)return;
+ getJSON('/api/rank?start=1').then(r=>{if(net!==n)return;n.ticket=r.ticket;send({t:'rank',ticket:r.ticket});tag('Ranked match')}).catch(()=>tag('Ranked is not available: not counted'));
+}
 function begin(){
- kept=Object.fromEntries(['mode','level','speed','assist','sens','points','best'].map(k=>[k,cfg[k]]));cfg.mode=0;cfg.speed=1;cfg.assist=0;cfg.sens=1;lockFair(true);net.seen=Date.now();
+ kept=Object.fromEntries(['mode','level','speed','assist','sens','points','best'].map(k=>[k,cfg[k]]));cfg.mode=0;cfg.speed=1;cfg.assist=0;cfg.sens=1;if(net.ranked){cfg.points=11;cfg.best=3}lockFair(true);net.seen=Date.now();
  netView();status('');$('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
- tag(net.role==='host'?'Friend joined':'Connected');
+ tag(net.role==='host'?'Friend joined':'Connected');rankStart();
 }
 setInterval(()=>{if(net&&net.conn){send({t:'hb',at:performance.now()});if(Date.now()-net.seen>8000)drop('Connection lost.')}},1000);
 const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
@@ -75,6 +80,7 @@ function netData(m){
   return;
  }
  if(m.t==='s')applySnapshot(m);
+ else if(m.t==='rank'&&typeof m.ticket==='string'){net.ticket=m.ticket;tag('Ranked match')}
  else if(m.t==='again'&&mode==='end')offered();
  else if(m.t==='new'){net.mine=net.theirs=false;mode='menu';$('#menu').hidden=true;newMatch(false);mode='play'}
  else if(m.t==='end'&&nums(m.g,2)&&nums([m.w,m.rally,m.spd],3)&&m.tally){

@@ -184,7 +184,9 @@ button:hover{border-color:var(--accent)}
 @keyframes cup-flip{from{transform:perspective(900px) rotateY(100deg);opacity:0}}
 @keyframes cup-fall{from{translate:0 -40vh;rotate:-7deg;opacity:0}}
 @media (prefers-reduced-motion:reduce){#vs i,#vs b,#menu[class*=cup] .card,#menu.cupchamp .card::before{animation:none}}
-#club h3{margin:12px 0 4px;font:700 18px var(--display)}#club ol{margin:0 0 10px;padding-left:22px}#nick{width:100%}
+#club h3{margin:12px 0 4px;font:700 18px var(--display)}#club h4{margin:10px 0 4px;font:700 15px var(--display)}#club ol{margin:0 0 10px;padding-left:22px}#nick{width:100%}
+#club li b{float:right;display:inline-flex;align-items:center;gap:6px}#club li{padding:3px 0}.tierkey{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-bottom:8px}.tierkey span{display:inline-flex;align-items:center;gap:3px}.tier svg{display:block}
+#myRank:empty{display:none}.ranked{display:block;margin-bottom:10px;cursor:pointer}.ranked small{display:block;opacity:.7}
 .extra{display:flex;gap:8px;margin:10px 0}
 .extra button{flex:1;min-width:0;border-radius:12px;font:700 18px var(--display)}
 .extra small{display:block;font:500 12px var(--body);opacity:.7}

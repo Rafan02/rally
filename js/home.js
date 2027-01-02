@@ -98,11 +98,7 @@ if(fine&&!still){
 }
 $('#join').onsubmit=e=>{e.preventDefault();location.href='play.html#room='+$('#room').value.trim().toUpperCase()};
 
-// club board: stays hidden where there is no server or store
-fetch('/api/scores?day='+new Date().toLocaleDateString('en-CA')).then(r=>r.ok?r.json():Promise.reject()).then(top=>{
- $('.board').replaceChildren(...(top.length?top:[{name:'No scores yet today'}]).map(t=>{
-  const li=document.createElement('li');li.textContent=t.name;
-  if(t.score!==undefined)li.append(Object.assign(document.createElement('b'),{textContent:t.score}));
-  return li}));
- $('#board').hidden=false;
-}).catch(()=>{});
+// leaderboards: each stays hidden where there is no server or store
+const showBoard=(id,fill)=>{$(id).hidden=false;$('#board').hidden=false;fill($(id+' .board'))};
+getJSON('/api/rank').then(r=>showBoard('#hRank',ol=>{rankRows(ol,r.top);tierKey($('#hRank .tierkey'))})).catch(()=>{});
+getJSON('/api/scores?day='+new Date().toLocaleDateString('en-CA')).then(top=>showBoard('#hDaily',ol=>dailyRows(ol,top))).catch(()=>{});

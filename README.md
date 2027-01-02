@@ -21,5 +21,5 @@ Some strict networks block direct connections.
 
 ## Optional server features (Vercel)
 
-- Club leaderboard: add Upstash Redis from the Vercel Marketplace (sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), then redeploy. Scores are sent by the browser and can be faked.
+- Leaderboard (ranked online and Daily challenge): add Upstash Redis from the Vercel Marketplace (sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), then redeploy. Daily scores and ranked results are sent by the browser, so a determined player can cheat. Ranked needs both players to finish the match.
 - Strict networks: set `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL`. Players can see these values, so use credentials made only for this game.

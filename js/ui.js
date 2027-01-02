@@ -64,7 +64,7 @@ function start(){
  if(net&&mode==='end'){
   net.mine=true;send({t:'again'});
   if(net.role==='guest'||!net.theirs){$('#sub').textContent=net.theirs?'Starting the rematch.':'Rematch offered. Waiting for your friend.';return}
-  net.mine=net.theirs=false;send({t:'new'});
+  net.mine=net.theirs=false;send({t:'new'});rankStart();
  }
  if(mode==='end'&&cup!==null)return startCup(cupWon&&cup<CUP.length-1?cup+1:0);
  if(mode==='end'&&daily)return startDaily();
@@ -78,7 +78,7 @@ function pause(){if(mode!=='play')return;if(replay)endReplay();mode='pause';paus
 function endMatch(w){
  mode='end';say('');$('#tools').hidden=$('#shots').hidden=true;
  if(!net){rec.matches++;if(!w)rec.wins++;saveRec()}
- else if(net.role==='host'){send({t:'end',w,g:games,rally:longest,spd:fastest,tally,ev:net.ev});net.ev=[]}
+ else{reportRank(!w);if(net.role==='host'){send({t:'end',w,g:games,rally:longest,spd:fastest,tally,ev:net.ev});net.ev=[]}}
  cupWon=!w;
  if($('#vs'))$('#vs').className='';
  screen(cup===null?(w?'Defeat':'Victory'):w?'Knocked out':cup===CUP.length-1?'Champion':'Round won',`Games ${games[0]} : ${games[1]}. Longest rally ${longest} shots. Fastest ball ${Math.round(fastest)} km/h.`,cup===null||!w&&cup===CUP.length-1?'Play again':w?'Start again':'Next: '+CUP[cup+1][0],false);
@@ -158,14 +158,25 @@ function watch(shot){
  trailClear();say(shot?bestShot.name+' '+bestShot.marks+'/10':'Best rally',shot?(bestShot.speed?bestShot.speed+' km/h':'Your best shot'):best.shots+' shots');
 }
 async function club(score){
- const day=dayOf(Date.now()),post=score!==undefined&&cfg.name&&rec.dayTok;
- try{
-  const r=await fetch(post?'/api/scores':'/api/scores?day='+day,post?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,name:cfg.name,score,token:rec.dayTok})}:undefined);
-  if(!r.ok)return;
-  const top=await r.json();
-  $('#board10').replaceChildren(...(top.length?top:[{name:'No scores yet today'}]).map(t=>{const li=document.createElement('li');li.textContent=t.score===undefined?t.name:`${t.name}: ${t.score}`;return li}));
-  $('#club').hidden=false;
- }catch(e){}
+ const day=dayOf(Date.now()),post=score!==undefined&&cfg.name&&rec.dayTok,show=()=>$('#club').hidden=false;
+ fetch(post?'/api/scores':'/api/scores?day='+day,post?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,name:cfg.name,score,token:rec.dayTok})}:undefined)
+  .then(r=>r.ok?r.json():Promise.reject()).then(top=>{dailyRows($('#board10'),top);show()}).catch(()=>{});
+ getJSON('/api/rank?key='+myKey()).then(r=>{rankRows($('#rank10'),r.top);tierKey($('#club .tierkey'));
+  $('#myRank').textContent='';if(r.me!==null)$('#myRank').append(tierIcon(r.me),` You: ${TIERS[tierOf(r.me)][0]}, ${r.me}`);show()}).catch(()=>{});
+}
+// no accounts: this browser keeps a secret key, and the server knows you only by its hash
+function myKey(){
+ let k='';try{k=localStorage.getItem('rally-id')||''}catch(e){}
+ if(!/^[0-9a-f]{32}$/.test(k)){k=myKey.k||(myKey.k=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''));try{localStorage.setItem('rally-id',k)}catch(e){}}
+ return k;
+}
+function reportRank(won){
+ const ticket=net&&net.ticket;if(!ticket)return;net.ticket=null;
+ const key=myKey();
+ fetch('/api/rank',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket,key,name:cfg.name||'',won})})
+  // the rating changes once the other side has reported too
+  .then(r=>r.ok?new Promise(f=>setTimeout(f,3000)):Promise.reject()).then(()=>getJSON('/api/rank?key='+key))
+  .then(r=>{if(r.me!==null)tag(`Ranked: ${TIERS[tierOf(r.me)][0]} ${r.me}`)}).catch(()=>tag('Ranked result not saved'));
 }
 $('#nick').value=cfg.name||'';
 $('#nick').addEventListener('keydown',e=>e.stopPropagation());

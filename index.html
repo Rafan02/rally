@@ -60,8 +60,11 @@
 </section>
 
 <section class="wrap block" id="board" hidden>
- <div class="head"><h2>Club board</h2><p>Today's best Daily challenge scores. <a href="play.html">Play today's challenge</a>.</p></div>
- <ol class="board"></ol>
+ <div class="head"><h2>Leaderboard</h2><p>Win ranked online matches, or beat today's Daily challenge. <a href="play.html">Play now</a>.</p></div>
+ <div class="boards">
+  <div id="hRank" hidden><h3>Ranked online</h3><ol class="board"></ol><div class="tierkey"></div></div>
+  <div id="hDaily" hidden><h3>Daily challenge, today</h3><ol class="board"></ol></div>
+ </div>
 </section>
 
 <section class="wrap block" id="online">
@@ -100,6 +103,7 @@
 <section class="final wrap reveal"><h2>Your serve.</h2><a class="btn magnetic" href="play.html">Play now</a></section>
 </main>
 <footer class="wrap">Rally. Built by Syed Rafan.</footer>
+<script src="js/tiers.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

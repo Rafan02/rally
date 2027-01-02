@@ -55,6 +55,7 @@
  <div class="panel" id="p-net"><div class="panel" id="netBox">
  <div class="panel" id="netHome">
   <p class="lead">Play a friend on another device.</p>
+  <label class="ranked"><input type="checkbox" id="ranked"> Ranked match<small>Counts on the leaderboard. Best of 3, to 11.</small></label>
   <button id="bHost"><span>Create room<small>Get a code and an invite link</small></span></button>
   <p class="or"><label for="code">or join with a code</label></p>
   <div class="row"><input id="code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="ABCDE"><button id="bJoin" disabled>Join</button></div>
@@ -85,7 +86,7 @@
  <fieldset><legend>Table</legend><div class="seg" data-key="table"><button data-v="0">Blue</button><button data-v="1">Green</button><button data-v="2">Black</button></div></fieldset>
  <fieldset><legend>Ball</legend><div class="seg" data-key="ball"><button data-v="0">Orange</button><button data-v="1">White</button></div></fieldset>
  </div>
- <div class="panel" id="p-rec"><dl id="records"></dl><div id="club" hidden><h3>Club board, today</h3><ol id="board10"></ol><label for="nick">Your name on the board</label><input id="nick" maxlength="16" autocomplete="nickname"></div><button id="bReset">Reset records</button></div>
+ <div class="panel" id="p-rec"><div id="club" hidden><h3>Leaderboard</h3><section id="sRank"><h4>Ranked online</h4><p id="myRank"></p><ol id="rank10"></ol><div class="tierkey"></div></section><section id="sDaily"><h4>Daily challenge, today</h4><ol id="board10"></ol></section><label for="nick">Your name on the leaderboard</label><input id="nick" maxlength="16" autocomplete="nickname"></div><dl id="records"></dl><button id="bReset">Reset records</button></div>
  <div class="panel" id="p-how">
  <section class="how"><h3>Win points</h3><p>Hit the ball over the net so it lands on the other side and they cannot return it. Games go to 11 or 21, two points clear.</p></section>
  <section class="how"><h3>Read the colour</h3>
@@ -112,6 +113,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="js/setup.js"></script>
+<script src="js/tiers.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/match.js"></script>
 <script src="js/scene.js"></script>

@@ -84,7 +84,8 @@ kbd{font:600 13px Barlow,sans-serif;border:1px solid var(--line);border-bottom-w
 .faq details[open]::details-content{height:auto}
 .board{margin:0;padding:8px 24px 8px 56px;background:var(--panel);border:1px solid var(--line);border-radius:20px;font-size:18px}
 .board li{padding:10px 0;overflow-wrap:anywhere}.board li+li{border-top:1px solid var(--line)}.board li::marker{color:var(--hot);font-weight:600}
-.board b{float:right;font-variant-numeric:tabular-nums}
+.board b{float:right;display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.boards{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}.tierkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px}.tierkey span{display:inline-flex;align-items:center;gap:4px}.tier svg{display:block}
 .final{text-align:center;padding-block:120px 80px}
 .final h2{font-size:clamp(64px,13vw,160px);font-style:italic;margin-bottom:24px}
 footer{color:var(--dim);font-size:14px;padding-block:24px;border-top:1px solid var(--line)}
