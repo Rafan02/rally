@@ -97,3 +97,12 @@ if(fine&&!still){
  });
 }
 $('#join').onsubmit=e=>{e.preventDefault();location.href='play.html#room='+$('#room').value.trim().toUpperCase()};
+
+// club board: stays hidden where there is no server or store
+fetch('/api/scores?day='+new Date().toLocaleDateString('en-CA')).then(r=>r.ok?r.json():Promise.reject()).then(top=>{
+ $('.board').replaceChildren(...(top.length?top:[{name:'No scores yet today'}]).map(t=>{
+  const li=document.createElement('li');li.textContent=t.name;
+  if(t.score!==undefined)li.append(Object.assign(document.createElement('b'),{textContent:t.score}));
+  return li}));
+ $('#board').hidden=false;
+}).catch(()=>{});
