@@ -125,13 +125,14 @@ function versus(i){
  v.className='';v.offsetWidth;v.className=i===CUP.length-1?'on final':'on'; // restart the animation
 }
 function startCup(i){if(!i)draw4();const [name,level,style]=CUP[i];run({mode:0,level,style},i);versus(i)}
-function startDaily(){run({mode:2,level:1,style:0});tag('Daily challenge')}
+let dailyTok;
+function startDaily(){dailyTok=fetch('/api/scores?start=1').then(r=>r.json()).then(j=>j.token||'').catch(()=>'');run({mode:2,level:1,style:0});tag('Daily challenge')}
 function dailyEnd(){
  const today=dayOf(Date.now());
- if(rec.day!==today){rec.streak=rec.day===dayOf(Date.now()-864e5)?rec.streak+1:1;rec.day=today;rec.dayBest=0}
+ if(rec.day!==today){rec.streak=rec.day===dayOf(Date.now()-864e5)?rec.streak+1:1;rec.day=today;rec.dayBest=0;rec.dayTok=''}
  const top=target.score>rec.dayBest;rec.dayBest=Math.max(rec.dayBest,target.score);saveRec();
  screen('Done',`${target.score} points. Today's best: ${rec.dayBest}. Streak: ${rec.streak} day${rec.streak>1?'s':''}.`,'Try again',false);
- club(rec.dayBest);
+ dailyTok.then(t=>{if(top){rec.dayTok=t;saveRec()}club(rec.dayBest)}); // the ticket belongs to the best run
  celebrate(top);if(rec.streak>=3)award('streak3');
 }
 function keepBest(){if(!demo&&!net&&rally>best.n&&tape.length>30)best={n:rally,tape:tape.slice()}}
@@ -141,9 +142,9 @@ function highlight(){
  endParty();tape=best.tape;$('#menu').hidden=true;replay=planReplay();trailClear();say('Best rally',best.n+' shots');
 }
 async function club(score){
- const day=dayOf(Date.now()),post=score!==undefined&&cfg.name;
+ const day=dayOf(Date.now()),post=score!==undefined&&cfg.name&&rec.dayTok;
  try{
-  const r=await fetch(post?'/api/scores':'/api/scores?day='+day,post?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,name:cfg.name,score})}:undefined);
+  const r=await fetch(post?'/api/scores':'/api/scores?day='+day,post?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,name:cfg.name,score,token:rec.dayTok})}:undefined);
   if(!r.ok)return;
   const top=await r.json();
   $('#board10').replaceChildren(...(top.length?top:[{name:'No scores yet today'}]).map(t=>{const li=document.createElement('li');li.textContent=t.score===undefined?t.name:`${t.name}: ${t.score}`;return li}));
