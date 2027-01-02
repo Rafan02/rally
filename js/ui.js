@@ -84,6 +84,7 @@ function endMatch(w){
  screen(cup===null?(w?'Defeat':'Victory'):w?'Knocked out':cup===CUP.length-1?'Champion':'Round won',`Games ${games[0]} : ${games[1]}. Longest rally ${longest} shots. Fastest ball ${Math.round(fastest)} km/h.`,cup===null||!w&&cup===CUP.length-1?'Play again':w?'Start again':'Next: '+CUP[cup+1][0],false);
  const pair=a=>a[0]+' : '+a[1];
  celebrate(!w);
+ if(!w&&cup===CUP.length-1)party.champ=true;
  if(cup!==null)$('#menu').classList.add(w?'cupout':cup===CUP.length-1?'cupchamp':'cupwin');
  if(!net){if(!w){award('win');if(cup===CUP.length-1)award('champ')}hiTimer=setTimeout(offerClips,1500)}
  list($('#summary'),[['You : opponent',''],['Winners',pair(tally.winners)],['Errors',pair(tally.errors)],['Points won on serve',pair(tally.onServe)],['Aces',pair(tally.aces)],['Into the net',pair(tally.net)],['Hit out',pair(tally.out)],['Topspin shots',pair(tally.loops)],['Backspin shots',pair(tally.chops)],['Top smash',pair(tally.smash.map(v=>v?v+' km/h':'none'))]]);
@@ -142,8 +143,8 @@ function keepBest(){
  const hits=tape.flatMap((x,i)=>x.e.includes('paddle')?[i]:[]);
  // a rally ends before the miss: drop the stroke that went out or into the net
  if(rally>best.n)best={n:rally,shots:p.winner?rally:rally-1,to:p.winner?tape.length-1:Math.min(tape.length-1,(hits.at(-1)??0)+4),tape:tape.slice()};
- const speed=Math.round(lastSpeed);
- if(p.winner&&p.mine&&(!bestShot||speed>bestShot.speed))bestShot={speed,tape:tape.slice()};
+ const g=p.grade;
+ if(g&&g.marks>=4&&(!bestShot||g.marks>bestShot.marks||g.marks===bestShot.marks&&g.speed>bestShot.speed))bestShot={...g,tape:tape.slice()};
 }
 function offerClips(){
  keepBest(); // take it now: the tape keeps rolling behind the result screen
@@ -154,7 +155,7 @@ function watch(shot){
  if(mode!=='end'||replay)return;
  endParty();tape=(shot?bestShot:best).tape;$('#menu').hidden=true;
  replay=shot?planReplay():{t:0,done:-1,to:best.to,moments:[]}; // the rally runs at full speed
- trailClear();say(shot?'Your best shot':'Best rally',shot?bestShot.speed+' km/h':best.shots+' shots');
+ trailClear();say(shot?bestShot.name+' '+bestShot.marks+'/10':'Best rally',shot?(bestShot.speed?bestShot.speed+' km/h':'Your best shot'):best.shots+' shots');
 }
 async function club(score){
  const day=dayOf(Date.now()),post=score!==undefined&&cfg.name&&rec.dayTok;

@@ -31,6 +31,24 @@ function moveBits(dt){
  bits.instanceMatrix.needsUpdate=true;
 }
 const lone=ballMesh.clone();lone.visible=false;scene.add(lone);
+const cupGroup=new THREE.Group(),gold=new THREE.MeshStandardMaterial({color:0xffc531,metalness:.75,roughness:.28,emissive:0x4a3000,side:THREE.DoubleSide});
+{const v=(r,y)=>new THREE.Vector2(r,y);
+ cupGroup.add(new THREE.Mesh(new THREE.LatheGeometry([v(0,0),v(.13,0),v(.13,.035),v(.05,.05),v(.03,.09),v(.03,.15),v(.06,.18),v(.12,.23),v(.15,.32),v(.165,.43),v(.15,.43),v(.135,.33),v(.1,.25),v(0,.21)],40),gold));
+ for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.075,.016,10,28,Math.PI*1.25),gold);h.position.set(s*.165,.33,0);h.rotation.z=s>0?-Math.PI*.62:Math.PI*.38;cupGroup.add(h)}}
+const pour=[...Array(24)].map(()=>{const m=ballMesh.clone();m.visible=false;scene.add(m);return m});
+cupGroup.visible=false;scene.add(cupGroup);
+// t seconds into the champion scene
+function champScene(t){
+ const drop=calm?1:clamp(t/1.6,0,1),e=1-(1-drop)**3;
+ cupGroup.visible=true;cupGroup.scale.setScalar(1.25);cupGroup.position.set(0,TH+(1-e)*1.6,.65);cupGroup.rotation.y=(1-e)*9+t*.25;
+ const rim=TH+.54;
+ pour.forEach((m,i)=>{
+  const u=t-1.8-i*.11;m.visible=!calm&&u>0&&t<40;if(!m.visible)return;
+  const a=i*2.4,k=u%2.6;
+  if(k<.6){m.position.set(Math.cos(a)*.06,rim+1.1*(1-(k/.6)**2),.65+Math.sin(a)*.06)} // fall into the cup
+  else{const f=k-.6,h=1.5*f-4.9*f*f+.54,r=.1+f*.55;m.position.set(Math.cos(a)*r,TH+Math.max(R,h),.65+Math.sin(a)*r);m.visible=f<1.6} // spill out
+ });
+}
 const T0=V(0,1.08,0),bp=V(),bl=V(),mine=padMeshes[0];
 function celebrate(won){
  party={won,t:0,next:0,taps:0};
@@ -43,7 +61,7 @@ function celebrate(won){
 }
 function endParty(){
  if(!party&&busy<=0)return;
- party=null;lone.visible=false;lone.scale.setScalar(1);mine.scale.setScalar(1);renderer.toneMappingExposure=1.05;$('#flash').className='';
+ party=null;cupGroup.visible=false;for(const m of pour)m.visible=false;mine.visible=true;lone.visible=false;lone.scale.setScalar(1);mine.scale.setScalar(1);renderer.toneMappingExposure=1.05;$('#flash').className='';
  for(const q of parts)q.life=0;busy=.1;
 }
 // moves the camera and props while the result is on screen
@@ -56,6 +74,13 @@ function stageParty(dt){
   else burst(bp.set(rnd(1),1.9,rnd(1)),5,{spread:.3,up:0,fall:.2,colors:GREY,life:6});
  }
  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},t=calm?3:P.t;
+ if(P.champ){
+  mine.visible=lone.visible=false;champScene(P.t);
+  const w=calm?.5:.5+P.t*.55,r=(tall?2.6:1.75)-Math.min(.35,P.t*.07);
+  bl.set(0,TH+.3,.65);bp.set(Math.sin(w)*r,TH+.85+Math.sin(P.t*.5)*.12,.65+Math.cos(w)*r);
+  if(tall)bl.y-=r*.2;else bl.x-=Math.cos(w)*r*.3,bl.z+=Math.sin(w)*r*.3;
+  return;
+ }
  if(P.won){
   // your paddle leaps up twirling, levels out, then juggles the ball
   const up=ease(t/1.2),flat=ease((t-1.2)/.5),beat=.75,since=t-1.7,u=since>0?(since%beat)/beat:0;

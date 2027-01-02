@@ -24,7 +24,7 @@ function resetBall(){
  keepBest();
  const n=cfg.points,turn=score[0]>=n-1&&score[1]>=n-1?score[0]+score[1]:Math.floor((score[0]+score[1])/(n===21?5:2));
  server=(!demo&&cfg.mode)?(cfg.mode===3&&!lesson.i?0:1):(firstServer+turn)%2; // practice, targets and lessons: opponent feeds
- if(!demo&&cfg.mode===2){const n=15-target.balls;target.x=daily?dayRand(n,1)-.5:rnd(.5);target.z=-(.5+(daily?dayRand(n,2):Math.random())*.7)}
+ if(!demo&&cfg.mode===2){const n=15-target.balls;target.x=daily?dayRand(n,1)-.5:rnd(.5);target.z=-(.5+(daily?dayRand(n,2):Math.random())*.7);target.t=0;if(daily&&n%5===0)tag(STAGES[n/5])}
  if(!demo&&cfg.mode===3)target.x=lesson.n%2?-.4:.4,target.z=-.65;
  state='serve';toss=null;help=null;pads.forEach(p=>{p.whiff=-1;p.lunge&&p.lunge.set(0,0,0)});rally=0;plan=null;landing=null;ball.v.set(0,0,0);ball.w.set(0,0,0);trailClear();
  timer=isAI(server)?1.1:0;
@@ -51,11 +51,12 @@ function hitServe(){
  netted=blocked=false;ball.soft=1;
  ball.p.copy(b.p);ball.v.copy(b.v);ball.w.copy(b.w);
  pd.p.x=from.x;pd.p.z=d*1.52;pd.swing=1;
+ if(!i)stroke={serve:true};else stroke=null;
  tape=[];pending=[];state='play';hitter=i;isServe=true;legal=0;ownDone=false;rally=1;
  $('#hint').textContent='';cue('paddle');stats();onStruck();
 }
 function onStruck(){
- lastSpeed=ball.v.length()*3.6;lastSpin=ball.w.x*Math.sign(ball.v.z||1);
+ lastSpeed=ball.v.length()*3.6;if(hitter===0&&stroke)stroke.out=Math.round(lastSpeed);lastSpin=ball.w.x*Math.sign(ball.v.z||1);
  fastest=Math.max(fastest,lastSpeed);longest=Math.max(longest,rally);
  const r=fly(ball,isServe?2:1);landing=r.out?null:r;
  plan=null;help=null;
@@ -83,6 +84,7 @@ function aiPlan(i,exact){
  return null;
 }
 function strike(i,off){
+ const inKmh=lastSpeed;
  const pd=pads[i],d=side(i),L=opp();
  let tx,tz,T,spin,effect=0,smash=false,label='',soft=1,curl=0;const inSide=ball.w.y;
  const vy=ball.v.y,inSpin=ball.w.x*Math.sign(ball.v.z); // + topspin, - backspin
@@ -96,7 +98,7 @@ function strike(i,off){
   const wide=[.9,.72,.68][cfg.level];tx=clamp(tx-d*inSide/200*L.err,-wide,wide);tz=-d*Math.min(Math.abs(tz),[1.65,1.33,1.27][cfg.level]);
   if(!demo&&!smash&&(cfg.style===2||cfg.style===0&&Math.random()<.25)){spin=-90-rnd(60);T+=.08}
   if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
-  if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
+  if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40;if(stage()===2){T=1.05;spin=20}} // power balls sit up high
  }else{
   const h=i?net.in.shot:shotNow();
   const flick=pd.flick||0;
@@ -126,6 +128,7 @@ function strike(i,off){
  b.v.y+=effect;
  if(T>.4&&(demo||!cfg.mode)&&Math.random()<NET_RATE)b=clipNet(b,false);
  b=keepIn(b,tx,T,spin,d,curl,smash);
+ if(!i)stroke={in:inKmh,off,smash,spin,curl,tx,tz};
  ball.v.copy(b.v);ball.w.copy(b.w);ball.soft=smash?.7:soft;
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
  if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
@@ -149,6 +152,21 @@ function whiff(i){
  const v=(pd.lunge||(pd.lunge=V())).set(ball.p.x-pd.p.x,ball.p.y-pd.p.y,ball.p.z-pd.p.z),n=v.length();
  v.setLength(clamp(n-.14,0,.55));if(n<.2)v.x+=ball.p.x>pd.p.x?-.12:.12;
 }
+// your stroke: {in, off, smash, spin, curl, tx, tz, out}; null until you have touched the ball
+let stroke=null;
+function grade(why){
+ const s=stroke,won=why==='Winner'||why==='Double bounce';
+ let name='Free point',marks=1;
+ if(s&&won&&!hitter){
+  [name,marks]=s.serve?['Ace',8]:s.smash?['Smash winner',s.out>=80?9:8]:s.in>=55?['Counter-attack',9]:s.off>.7?['Full-stretch winner',8]:
+   Math.abs(s.curl)>80?['Curve winner',7]:Math.abs(s.tz)<.65?['Drop shot',7]:Math.abs(s.tx)>.5?['Corner winner',7]:['Clean winner',6];
+ }else if(s){
+  [name,marks]=s.serve?['Tricky serve',5]:s.in>=55?['Lightning save',9]:s.off>.75?['Desperate save',7]:s.smash?['Pressure smash',7]:
+   Math.abs(s.spin)>150?['Spin trap',7]:Math.abs(s.curl)>80?['Swerve trap',7]:['Opponent error',3];
+ }
+ if(rally>=10&&marks>1)marks=Math.min(10,marks+1);
+ return{name,marks,speed:s&&s.out||0};
+}
 function point(w,why){
  if(state!=='play')return;
  if(legal&&w===hitter)whiff(1-hitter);
@@ -156,7 +174,8 @@ function point(w,why){
  if(!demo&&cfg.mode>=2&&hitter===1&&!legal){state='over';timer=1;pending.push('point');say('Again','Feed missed');return}
  if(!demo&&cfg.mode===3)return drill(false,why);
  state='over';timer=1.5;pending.push('point');
- if(!demo&&!cfg.mode)lastPoint={winner:why==='Winner'||why==='Double bounce',mine:!w&&!hitter};
+ const g=!demo&&!cfg.mode&&!net&&!w?grade(why):null;
+ if(!demo&&!cfg.mode)lastPoint={winner:why==='Winner'||why==='Double bounce',grade:g};
  if(!demo){if(rally>=20)award('rally20');rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
  if(!demo&&cfg.mode===1){say(w?'Again':'Good point',why);hud();return}
  if(!demo&&cfg.mode===2)return targetShot(null,why);
@@ -173,12 +192,12 @@ function point(w,why){
   if(!w&&cfg.fx)burst(ball.p,24,{spread:.8,up:1.6,life:1.4});
  }
  const n=cfg.points,a=score[w],o=score[1-w];
- let text=demo?'':(w?(net?'Their point':'Point '+(cup!==null?foe():foe().toLowerCase())):'Your point'),sub=why,theirs=w?'Your point':'Their point';
+ let text=demo?'':(w?(net?'Their point':'Point '+(cup!==null?foe():foe().toLowerCase())):'Your point'),sub=g?`${g.name} ${g.marks}/10`:why,theirs=w?'Your point':'Their point';
  if(a>=n&&a-o>=2){
   games[w]++;
   if(games[w]>cfg.best/2){state='end';hud();if(!demo)return endMatch(w);games=[0,0];score=[0,0];state='over'}
   else{text=w?'Game lost':'Game won';theirs=w?'Game won':'Game lost';if(!w&&!demo){burst(T0,200,{spread:2.2,up:3.5,life:3});sfx('fanfare')}sub=score.join(' : ');if(!demo&&!net)brk={w,sub};score=[0,0];points=[];firstServer=1-firstServer;timer=2.4}
- }else if(a>=n-1&&a>o&&!demo)sub=(games[w]+1>cfg.best/2?'Match point':'Game point')+'. '+why,timer=2.2;
+ }else if(a>=n-1&&a>o&&!demo)sub=(games[w]+1>cfg.best/2?'Match point':'Game point')+'. '+sub,timer=2.2;
  if(!demo)tell(text,sub,theirs,sub.split(' : ').reverse().join(' : '));
  hud();
 }
@@ -195,18 +214,21 @@ function drill(ok,why){
  hud();lessonCard(ok);
 }
 // targets mode: one ball, scored by where your return lands
+// which part of the daily challenge this ball belongs to
+const stage=()=>daily?Math.min(2,Math.floor((15-target.balls)/5)):0;
+const STAGES=['Stage 1: hit the ring','Stage 2: the ring moves','Stage 3: hit it hard'];
 function targetShot(at,why){
- state='over';timer=1.2;pending.push('point');
- const dist=at?Math.hypot(at.x-target.x,at.z-target.z):9,got=dist<.1?10:dist<.22?5:dist<.38?2:0;
+ state='over';timer=target.balls===1?2.2:1.2;pending.push('point');
+ const power=stage()===2,dist=at?Math.hypot(at.x-target.x,at.z-target.z):9,got=power?(!at?0:lastSpeed>=70?10:lastSpeed>=50?5:2):dist<.1?10:dist<.22?5:dist<.38?2:0;
  target.score+=got;target.balls--;sfx(got?'win':'lose');
- say(got?'+'+got:'Missed',at?Math.round(dist*100)+' cm from centre':why);hud();
- if(target.balls<=0){
+ say(got?'+'+got:'Missed',!at?why:power?Math.round(lastSpeed)+' km/h':Math.round(dist*100)+' cm from centre');hud();
+}
+function finishTargets(){
   if(daily){state='end';mode='end';$('#tools').hidden=$('#shots').hidden=true;say('');return dailyEnd()}
   const best=target.score>rec.target;rec.target=Math.max(rec.target,target.score);saveRec();
   state='end';mode='end';$('#tools').hidden=$('#shots').hidden=true;say('');
   screen(best?'New best':'Done',`${target.score} points from 15 balls. Best: ${rec.target}.`,'Play again',false);
   celebrate(best);
- }
 }
 // one table bounce, judged by the rules
 function onTableBounce(){
@@ -244,6 +266,7 @@ function update(dt){
   if(timer>0){timer-=dt;if(timer<=0&&isAI(server))serve()}
   return;
  }
+ if(daily&&stage()===1&&state==='play'){target.t+=dt;target.x=Math.sin(target.t*1.6+dayRand(15-target.balls,3)*6)*.45}
  const ev=step(ball,dt);
  for(const e of ev){
   const hard=Math.abs(ball.v.y),loud=hard>.6,vol=clamp(hard/2.5,.12,1); // quieter as the ball dies
@@ -263,6 +286,7 @@ function update(dt){
   }
  }else if(state==='over'){timer-=dt;if(timer<=0){
   if(brk){const b=brk;brk=null;mode='break';paused=true;say('');$('#shots').hidden=true;screen(b.w?'Game lost':'Game won',`${b.sub}. Games ${games[0]} : ${games[1]}.`,'Next game',false)}
+  else if(!demo&&cfg.mode===2&&target.balls<=0){tell('','');finishTargets()}
   else{tell('','');resetBall()}
  }}
  record();

@@ -128,7 +128,7 @@ function draw(dt){
  }
  if(!cfg.guided&&!demo&&state==='play'&&hitter===0){cfg.guided=1;save()} // shown until the first serve
  $('#guide').hidden=!(mode==='play'&&!demo&&!cfg.guided&&cfg.mode!==3&&state==='serve'&&server===0);
- goalDisc.visible=!demo&&(cfg.mode===2||cfg.mode===3&&lesson.i===1)&&state!=='end';goalDisc.position.set(target.x,TH+.004,target.z);
+ goalDisc.visible=!demo&&stage()!==2&&(cfg.mode===2||cfg.mode===3&&lesson.i===1)&&state!=='end';goalDisc.position.set(target.x,TH+.004,target.z);
  $('#bReplay').hidden=!(replay||mode==='play'&&!demo&&!net&&tape.length>30&&(state==='over'||state==='serve'));
  const label=replay?'Skip (R)':'Replay (R)';if($('#bReplay').textContent!==label)$('#bReplay').textContent=label;
  $('#app').classList.toggle('cine',!!replay);
