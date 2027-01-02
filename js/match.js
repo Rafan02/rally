@@ -16,7 +16,7 @@ const cue=(k,vol=1)=>{sfx(k,1,vol,ball.p.x);pending.push(k);pvol=vol;emit('c',k,
 function record(){
  if(net||demo||state==='serve'||steps++%4)return;
  tape.push({f:[...ball.p.toArray(),...pads[0].p.toArray(),...pads[1].p.toArray()],e:pending,v:pvol});pending=[];
- if(tape.length>600)tape.shift();
+ if(tape.length>1800)tape.shift();
 }
 const shotNow=()=>shot.touch||shot.key||shot.mouse;
 
@@ -154,6 +154,7 @@ function point(w,why){
  if(!demo&&cfg.mode>=2&&hitter===1&&!legal){state='over';timer=1;pending.push('point');say('Again','Feed missed');return}
  if(!demo&&cfg.mode===3)return drill(false,why);
  state='over';timer=1.5;pending.push('point');
+ if(!demo&&!cfg.mode)lastPoint={winner:why==='Winner'||why==='Double bounce',mine:!w&&!hitter};
  if(!demo){if(rally>=20)award('rally20');rec.rally=Math.max(rec.rally,rally);rec.speed=Math.max(rec.speed,Math.round(fastest));saveRec()}
  if(!demo&&cfg.mode===1){say(w?'Again':'Good point',why);hud();return}
  if(!demo&&cfg.mode===2)return targetShot(null,why);

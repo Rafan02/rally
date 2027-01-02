@@ -36,7 +36,7 @@ function stats(){
  $('#tRally').textContent=rally;
 }
 function newMatch(isDemo){
- endParty();clearTimeout(hiTimer);best={n:0,tape:null};rally=0;tape=[];demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0],smash:[0,0],net:[0,0],out:[0,0],loops:[0,0],chops:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
+ endParty();clearTimeout(hiTimer);best={n:0,tape:null};bestShot=lastPoint=null;rally=0;tape=[];demo=isDemo;brk=null;lesson={i:0,n:0};points=[];tape=[];replay=null;keys.clear();tally={winners:[0,0],errors:[0,0],aces:[0,0],onServe:[0,0],smash:[0,0],net:[0,0],out:[0,0],loops:[0,0],chops:[0,0]};target.balls=15;target.score=0;score=[0,0];games=[0,0];firstServer=0;longest=0;fastest=0;paused=false;lastSpeed=lastSpin=0;
  pads[0].goal.set(0,.95,1.65);pads.forEach(p=>{p.iv.set(0,0,0);p.flick=0;p.last.copy(p.goal)});say('');$('#hint').textContent='';
  $('#board').hidden=$('#tele').hidden=$('#tools').hidden=isDemo;$('#shots').hidden=isDemo||!coarse;
  resetBall();stats();
@@ -50,7 +50,7 @@ function list(el,rows){el.textContent='';for(const [k,v] of rows){const a=docume
 function records(){list($('#records'),[['Matches won',rec.wins+' of '+rec.matches],['Longest rally',rec.rally+' shots'],['Fastest ball',rec.speed+' km/h'],['Targets best',rec.target+' points'],['Daily streak',(rec.day>=dayOf(Date.now()-864e5)?rec.streak:0)+' days'],
  ...ACH.map(([id,name,how])=>[name,has(id)?'Done':how])])}
 function screen(title,sub,go,opts){
- $('#menu').hidden=false;$('#title').textContent=title;$('#menu').classList.remove('ended','won','lost','cupwin','cupchamp','cupout');$('#menu').classList.toggle('paused',mode==='pause'||mode==='break');$('#sub').textContent=sub;$('#bGo').textContent=go;
+ $('#menu').hidden=false;$('#title').textContent=title;$('#menu').classList.remove('ended','won','lost','cupwin','cupchamp','cupout');$('#menu').classList.toggle('paused',mode==='pause'||mode==='break');$('#sub').textContent=sub;$('#bGo').textContent=go;$('#bRally').hidden=$('#bShot').hidden=true;
  $('.tabs [data-tab=play]').hidden=$('.tabs [data-tab=net]').hidden=!opts;$('#bQuit').hidden=opts;$('#bQuit').textContent=net?'Leave match':'Quit to menu';$('#hint').textContent='';$('#summary').textContent='';
  tabs(opts?'play':'set');
  if(mode==='end')for(const b of document.querySelectorAll('.panel[id^=p-]'))b.hidden=true;
@@ -85,7 +85,7 @@ function endMatch(w){
  const pair=a=>a[0]+' : '+a[1];
  celebrate(!w);
  if(cup!==null)$('#menu').classList.add(w?'cupout':cup===CUP.length-1?'cupchamp':'cupwin');
- if(!net){if(!w){award('win');if(cup===CUP.length-1)award('champ')}hiTimer=setTimeout(highlight,3500)}
+ if(!net){if(!w){award('win');if(cup===CUP.length-1)award('champ')}hiTimer=setTimeout(offerClips,1500)}
  list($('#summary'),[['You : opponent',''],['Winners',pair(tally.winners)],['Errors',pair(tally.errors)],['Points won on serve',pair(tally.onServe)],['Aces',pair(tally.aces)],['Into the net',pair(tally.net)],['Hit out',pair(tally.out)],['Topspin shots',pair(tally.loops)],['Backspin shots',pair(tally.chops)],['Top smash',pair(tally.smash.map(v=>v?v+' km/h':'none'))]]);
 }
 function quit(){leave();endRun();if($('#vs'))$('#vs').className='';mode='menu';newMatch(true);screen('Rally',intro,'Play match',true);options()}
@@ -98,7 +98,7 @@ const NAMES=['Liam','Sofia','Kenji','Amara','Lucas','Mei','Omar','Elena','Mateo'
 const foe=()=>net?'FRIEND':cup!==null?CUP[cup][0]:LEVELS[cfg.level].name;
 function draw4(){const pool=NAMES.filter(n=>!CUP.some(c=>c[0]===n));for(const c of CUP)c[0]=pool.splice(Math.random()*pool.length|0,1)[0]}
 const ACH=[['win','First win','Win a match'],['rally20','Marathon','A 20-shot rally',4],['smash80','Cannon','An 80 km/h smash',5],['champ','Champion','Win the tournament',6],['streak3','Regular','Daily challenge 3 days running']];
-let cup=null,cupWon=false,daily=false,best={n:0,tape:null},hiTimer;
+let cup=null,cupWon=false,daily=false,best={n:0,tape:null},bestShot=null,lastPoint=null,hiTimer;
 const dayOf=ms=>new Date(ms).toLocaleDateString('en-CA');
 // the same 15 targets all day: a hash of the date and the ball number
 const dayRand=(n,k)=>{const x=Math.sin(+dayOf(Date.now()).replace(/-/g,'')*.01+n*7.13+k*3.7)*43758.5453;return x-Math.floor(x)};
@@ -135,11 +135,26 @@ function dailyEnd(){
  dailyTok.then(t=>{if(top){rec.dayTok=t;saveRec()}club(rec.dayBest)}); // the ticket belongs to the best run
  celebrate(top);if(rec.streak>=3)award('streak3');
 }
-function keepBest(){if(!demo&&!net&&rally>best.n&&tape.length>30)best={n:rally,tape:tape.slice()}}
-function highlight(){
- keepBest();
- if(mode!=='end'||calm||best.n<4||replay)return;
- endParty();tape=best.tape;$('#menu').hidden=true;replay=planReplay();trailClear();say('Best rally',best.n+' shots');
+// the longest exchange, and the fastest point you won outright
+function keepBest(){
+ const p=lastPoint;lastPoint=null;
+ if(!p||demo||net||tape.length<31)return;
+ const hits=tape.flatMap((x,i)=>x.e.includes('paddle')?[i]:[]);
+ // a rally ends before the miss: drop the stroke that went out or into the net
+ if(rally>best.n)best={n:rally,shots:p.winner?rally:rally-1,to:p.winner?tape.length-1:Math.min(tape.length-1,(hits.at(-1)??0)+4),tape:tape.slice()};
+ const speed=Math.round(lastSpeed);
+ if(p.winner&&p.mine&&(!bestShot||speed>bestShot.speed))bestShot={speed,tape:tape.slice()};
+}
+function offerClips(){
+ keepBest(); // take it now: the tape keeps rolling behind the result screen
+ if(mode!=='end')return;
+ $('#bRally').hidden=!(best.n>=4);$('#bShot').hidden=!bestShot;
+}
+function watch(shot){
+ if(mode!=='end'||replay)return;
+ endParty();tape=(shot?bestShot:best).tape;$('#menu').hidden=true;
+ replay=shot?planReplay():{t:0,done:-1,to:best.to,moments:[]}; // the rally runs at full speed
+ trailClear();say(shot?'Your best shot':'Best rally',shot?bestShot.speed+' km/h':best.shots+' shots');
 }
 async function club(score){
  const day=dayOf(Date.now()),post=score!==undefined&&cfg.name&&rec.dayTok;
@@ -223,6 +238,7 @@ function options(){
 }
 const help_=()=>{if(mode==='end')return;pause();tabs('how')};$('#bHelp').onclick=e=>{e.currentTarget.blur();help_()};
 $('#bFull').onclick=e=>{fullscreen();e.target.blur()};$('#bReplay').onclick=e=>{replay?endReplay():startReplay();e.target.blur()};
+$('#bRally').onclick=()=>watch(false);$('#bShot').onclick=()=>watch(true);
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tabs(b.dataset.tab);
 $('#bReset').onclick=e=>{const b=e.target;if(b.textContent!=='Press again to reset'){b.textContent='Press again to reset';return}rec={...blank};saveRec();records();locks();b.textContent='Reset records'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
