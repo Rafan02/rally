@@ -36,8 +36,8 @@ function fly(b,bounces){
  return{x:s.p.x,z:s.p.z,net,first,out:true};
 }
 // Find the launch velocity that lands on (tx,tz), correcting against the real physics.
-function solveShot(from,tx,tz,T,spin){
- const b={p:from.clone(),v:V(),w:V(spin*Math.sign(tz-from.z),0,0)};
+function solveShot(from,tx,tz,T,spin,side=0){
+ const b={p:from.clone(),v:V(),w:V(spin*Math.sign(tz-from.z),side,0)};
  for(let tries=0;tries<6;tries++,T+=.09){
   b.v.set((tx-from.x)/T,(TH+R-from.y)/T+G*T/2,(tz-from.z)/T);
   let r;

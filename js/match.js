@@ -84,7 +84,7 @@ function aiPlan(i,exact){
 }
 function strike(i,off){
  const pd=pads[i],d=side(i),L=opp();
- let tx,tz,T,spin,effect=0,smash=false,label='',soft=1;
+ let tx,tz,T,spin,effect=0,smash=false,label='',soft=1,curl=0;const inSide=ball.w.y;
  const vy=ball.v.y,inSpin=ball.w.x*Math.sign(ball.v.z); // + topspin, - backspin
  if(isAI(i)){
   smash=ball.p.y>1.08&&Math.random()<L.pace;
@@ -92,6 +92,8 @@ function strike(i,off){
   if(!demo&&!cfg.mode&&Math.random()<L.pace*.6)tx=-(Math.sign(pads[0].p.x)||1)*(.4+rnd(.15)); // into the open court
   tz=-d*clamp(.95+rnd(.3)+rnd(L.err*2.6),.3,1.65);
   T=smash?.27:.66-.22*L.pace+rnd(.05);spin=smash?120:rnd(80)+160*L.pace;
+  if(!demo&&!cfg.mode&&cfg.level&&!smash&&Math.random()<.2)curl=(Math.random()<.5?-1:1)*(90+rnd(40));
+  tx=clamp(tx-d*inSide/200*L.err,-.9,.9);
   if(!demo&&!smash&&(cfg.style===2||cfg.style===0&&Math.random()<.25)){spin=-90-rnd(60);T+=.08}
   if(!demo&&!cfg.mode&&!smash&&Math.random()<[.22,.15,.09][cfg.level]){T=.92;spin=20;tz=-d*(.75+rnd(.2))}
   if(cfg.mode&&!demo){tx=rnd(.3);tz=.95+rnd(.2);T=.68;spin=40}
@@ -105,7 +107,9 @@ function strike(i,off){
   smash=ball.p.y>SMASH_Y&&h!==-1&&(flick>1.6||h===1);
   const early=vy>.5,late=vy<-1.2;
   const wild=off*off*[.1,.2,.3][cfg.level]+pw*pw*.08+(early?.05:0); // off-centre and full-power shots stray
-  tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild),-.85,.85);
+  // a fast sideways brush curves the ball; their sidespin pushes your return unless you brush too
+  if(Math.abs(pd.iv.x)>1.2)curl=clamp(pd.iv.x*70,-200,200)*d;
+  tx=clamp(pd.iv.x*.3+pd.p.x*.15+rnd(wild)-(curl?0:d*inSide/200*[.12,.22,.32][cfg.level]),-.85,.85);
   tz=-d*(.45+.7*pw+rnd(wild*1.6));soft=Math.min(1,.32+.9*pw);
   const dist=Math.hypot(tx-ball.p.x,tz-ball.p.z); // fixed flight times made short shots crawl
   T=smash?clamp(dist*.07,.14,.24):(.72-.32*pw+Math.max(0,-fwd)*.06)*(early?.9:late?1.1:1)*(1-pw*(1-clamp(dist/2.8,.65,1)));
@@ -116,23 +120,24 @@ function strike(i,off){
   label=smash?'Smash':off<.25?'Sweet spot':off>.8?'Off the edge':h===1?'Loop':h===-1?'Chop':early?'Early':late?'Late':'';
   if(!i){lastShot=smash||fwd>.3?1:fwd<-.3?-1:0;if(smash)shake=1}
  }
- let b=solveShot(ball.p,tx,tz,T,spin);
+ let b=solveShot(ball.p,tx,tz,T,spin,curl);
  b.v.y+=effect;
  if(T>.4&&(demo||!cfg.mode)&&Math.random()<NET_RATE)b=clipNet(b,false);
- b=keepIn(b,tx,T,spin,d);
+ b=keepIn(b,tx,T,spin,d,curl,smash);
  ball.v.copy(b.v);ball.w.copy(b.w);ball.soft=smash?.7:soft;
  hitter=i;isServe=false;blocked=false;legal=0;rally++;pd.swing=1;pd.whiff=0;if(pd.lunge)pd.lunge.set(0,0,0);cue('paddle');if(smash)pending.push('smash');onStruck();
  if(!demo){if(smash)tally.smash[i]=Math.max(tally.smash[i],Math.round(lastSpeed));else if(spin>150)tally.loops[i]++;else if(spin<-60)tally.chops[i]++}
+ if((!label||label==='Sweet spot')&&!isAI(i)&&Math.abs(curl)>80)label='Sidespin';
  if(smash&&label)label+=' '+Math.round(lastSpeed)+' km/h';
  if(label){if(i)emit('g',label);else tag(label)}
  if(smash&&!isAI(i)&&!i&&lastSpeed>=80)award('smash80');
 }
 // where a shot may miss the table without bouncing: Club never, National only off the sides, World class anywhere
-function keepIn(b,tx,T,spin,d){
- if(cfg.level>1)return b;
- const bad=s=>{const r=fly(s,1);return Math.abs(r.z)>TL/2||!cfg.level&&Math.abs(r.x)>TW/2};
- const x=cfg.level?tx:clamp(tx,-.55,.55);
- for(const depth of[.95,.7,.5]){if(!bad(b))break;b=solveShot(ball.p,x,-d*depth,T,spin)}
+function keepIn(b,tx,T,spin,d,side,smash){
+ if(cfg.level>1&&(!smash||Math.random()<.2))return b;
+ const bad=s=>{const r=fly(s,1);return Math.abs(r.z)>TL/2||cfg.level!==1&&Math.abs(r.x)>TW/2};
+ const x=cfg.level===1?tx:clamp(tx,-.55,.55);
+ for(const depth of[.95,.7,.5]){if(!bad(b))break;b=solveShot(ball.p,x,-d*depth,T,spin,side)}
  return b;
 }
 // a swing at a ball that is out of reach: the paddle lunges toward it and just misses (looks only)
@@ -165,7 +170,7 @@ function point(w,why){
   if(!w&&cfg.fx)burst(ball.p,24,{spread:.8,up:1.6,life:1.4});
  }
  const n=cfg.points,a=score[w],o=score[1-w];
- let text=demo?'':(w?(net?'Their point':'Point '+LEVELS[cfg.level].name.toLowerCase()):'Your point'),sub=why,theirs=w?'Your point':'Their point';
+ let text=demo?'':(w?(net?'Their point':'Point '+(cup!==null?foe():foe().toLowerCase())):'Your point'),sub=why,theirs=w?'Your point':'Their point';
  if(a>=n&&a-o>=2){
   games[w]++;
   if(games[w]>cfg.best/2){state='end';hud();if(!demo)return endMatch(w);games=[0,0];score=[0,0];state='over'}

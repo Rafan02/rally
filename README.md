@@ -18,3 +18,8 @@ Import this repository at https://vercel.com/new, keep the framework preset "Oth
 ## Online play
 Peer to peer through [PeerJS](https://peerjs.com) and its public matchmaking server. The room creator's device runs the match.
 Some strict networks block direct connections.
+
+## Optional server features (Vercel)
+
+- Club leaderboard: add Upstash Redis from the Vercel Marketplace (sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), then redeploy. Scores are sent by the browser and can be faked.
+- Strict networks: set `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL`. Players can see these values, so use credentials made only for this game.

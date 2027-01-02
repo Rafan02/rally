@@ -23,7 +23,10 @@ async function online(role){
  const fail=t=>{if(pend===me||net===me){leave();status(t)}};
  try{await loadPeer()}catch(e){return fail(offline)}
  if(pend!==me)return;
- const peer=me.peer=role==='host'?new Peer(ROOM+code):new Peer();
+ const ice=await fetch('/api/ice',{signal:AbortSignal.timeout(3000)}).then(r=>r.json()).catch(()=>[]);
+ if(pend!==me)return;
+ const opts=Array.isArray(ice)&&ice.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},...ice]}}:undefined;
+ const peer=me.peer=role==='host'?new Peer(ROOM+code,opts):new Peer(opts);
  const wait=setTimeout(()=>{if(!me.conn)fail(role==='host'&&peer.open?'':offline)},15000);
  const ready=c=>{me.conn=c;c.on('data',m=>{if(net===me)netData(m)});c.on('close',()=>{if(net===me)drop('The other player left.')});clearTimeout(wait);net=me;pend=null;begin()};
  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code.':offline));
@@ -40,25 +43,31 @@ function leave(){
  netView();
  try{n.peer&&n.peer.destroy()}catch(e){}
  if(kept){Object.assign(cfg,kept);kept=null}
- status('');
+ lockFair(false);status('');
 }
 function drop(t){quit();options();tabs('net');status(t)}
+function lockFair(on){
+ for(const e of document.querySelectorAll('.seg[data-key=speed] button,.seg[data-key=assist] button,#sens'))e.disabled=on;
+ $('#fair').hidden=!on;
+}
 function begin(){
- kept=Object.fromEntries(['mode','level','speed','assist','points','best'].map(k=>[k,cfg[k]]));cfg.mode=0;net.seen=Date.now();
+ kept=Object.fromEntries(['mode','level','speed','assist','sens','points','best'].map(k=>[k,cfg[k]]));cfg.mode=0;cfg.speed=1;cfg.assist=0;cfg.sens=1;lockFair(true);net.seen=Date.now();
  netView();status('');$('#menu').hidden=true;newMatch(false);mode='play';document.activeElement&&document.activeElement.blur();
  tag(net.role==='host'?'Friend joined':'Connected');
 }
-setInterval(()=>{if(net&&net.conn){send({t:'hb'});if(Date.now()-net.seen>8000)drop('Connection lost.')}},1000);
+setInterval(()=>{if(net&&net.conn){send({t:'hb',at:performance.now()});if(Date.now()-net.seen>8000)drop('Connection lost.')}},1000);
 const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 function snapshot(){
  const b=ball,p=pads;
  send({t:'s',b:[...b.p.toArray(),...b.v.toArray(),...b.w.toArray()],a:p[0].p.toArray(),c:p[1].p.toArray(),sw:[p[0].swing,p[1].swing],
-  n:[...score,...games,server,hitter,legal,rally,lastSpeed,lastSpin,toss===null?-1:toss,+isServe,cfg.level,cfg.speed,cfg.assist,cfg.points,cfg.best,firstServer],st:state,ev:net.ev});
+  n:[...score,...games,server,hitter,legal,rally,lastSpeed,lastSpin,toss===null?-1:toss,+isServe,cfg.level,cfg.speed,cfg.assist,cfg.points,cfg.best,firstServer,ball.soft||1],st:state,ev:net.ev});
  net.ev=[];
 }
 function netData(m){
  if(!m||typeof m!=='object')return;
  net.seen=Date.now();
+ if(m.t==='hb'){if(Number.isFinite(m.at))send({t:'hb2',at:m.at});return}
+ if(m.t==='hb2'){if(Number.isFinite(m.at))net.rtt=clamp((performance.now()-m.at)/1000,0,.25);return}
  if(net.role==='host'){
   if(m.t==='i'&&nums([m.x,m.z,m.shot],3))net.in={x:clamp(-m.x,-1.15,1.15),z:-clamp(m.z,.7,2.2),shot:Math.sign(m.shot)}; // their end of the table is mirrored
   else if(m.t==='serve'&&server===1&&state==='serve')serve();
@@ -92,9 +101,11 @@ function events(list){
 }
 // the guest sits at +z on its own screen: swap the players and turn the table half way round
 function applySnapshot(m){
- if(!nums(m.b,9)||!nums(m.a,3)||!nums(m.c,3)||!nums(m.sw,2)||!nums(m.n,18))return;
- const [x,y,z,vx,vy,vz,wx,wy,wz]=m.b,[s0,s1,g0,g1,sv,hit,lg,ra,spd,spin,ts,isv,level,speed,assist,pts,best,first]=m.n;
- const at=V(-x,y,-z);if(state===m.st&&ball.p.distanceToSquared(at)<.09)ball.p.lerp(at,.35);else ball.p.copy(at);ball.v.set(-vx,vy,-vz);ball.w.set(-wx,wy,-wz);
+ if(!nums(m.b,9)||!nums(m.a,3)||!nums(m.c,3)||!nums(m.sw,2)||!nums(m.n,19))return;
+ const [x,y,z,vx,vy,vz,wx,wy,wz]=m.b,[s0,s1,g0,g1,sv,hit,lg,ra,spd,spin,ts,isv,level,speed,assist,pts,best,first,soft]=m.n;
+ const now={p:V(-x,y,-z),v:V(-vx,vy,-vz),w:V(-wx,wy,-wz),soft};
+ if(m.st==='play')for(let t=(net.rtt||0)*clamp(speed,.5,1);t>=DT;t-=DT)step(now,DT);
+ if(state===m.st&&ball.p.distanceToSquared(now.p)<.09)ball.p.lerp(now.p,.35);else ball.p.copy(now.p);ball.v.copy(now.v);ball.w.copy(now.w);ball.soft=soft;
  const scored=score[0]!==s1||score[1]!==s0||games[0]!==g1||games[1]!==g0||server!==1-sv||state!==m.st;
  score=[s1,s0];games=[g1,g0];server=1-sv;hitter=1-hit;legal=lg;rally=ra;lastSpeed=spd;lastSpin=spin;toss=ts<0?null:ts;isServe=!!isv;firstServer=1-first;
  Object.assign(cfg,{level:LEVELS[level]?level:1,speed:clamp(speed,.5,1),assist,points:pts,best});

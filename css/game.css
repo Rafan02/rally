@@ -165,6 +165,26 @@ button:hover{border-color:var(--accent)}
 @media (max-width:640px){#lesson{top:64px;left:8px;width:200px;padding:10px}#lesson .art{height:66px}#lesson h2{font-size:22px}}
 @media (max-height:560px){#lesson{top:64px;left:8px;width:180px;padding:8px}#lesson .art{display:none}#lesson h2{font-size:22px}}
 .tabs button{white-space:nowrap;padding-left:5px;padding-right:5px}
+#vs{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;background:radial-gradient(circle,rgba(8,12,20,.85),rgba(8,12,20,.4));font-family:var(--display);color:#fff;text-transform:uppercase}
+#vs.on{display:flex;animation:vs-out 2.4s forwards}
+#vs small{font-size:18px;letter-spacing:.2em;color:var(--accent)}
+#vs i{font:800 clamp(48px,10vw,104px)/1 var(--display);animation:vs-left .5s cubic-bezier(.2,1.3,.4,1) both}
+#vs i:last-child{animation-name:vs-right}
+#vs b{font-size:34px;color:var(--accent);animation:vs-pop .4s .4s both}
+#vs.final,#vs.final small,#vs.final b{color:#ffd21a}
+#menu.cupchamp .card::before{content:"";flex:none;align-self:center;width:96px;height:96px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd21a'%3E%3Cpath d='M6 3h12v2h3v3c0 3-2 4-4 4-1 2-2 3-4 3v3h3v3H8v-3h3v-3c-2 0-3-1-4-3-2 0-4-1-4-4V5h3zM5 7v1c0 1 0 2 1 2V7zm13 0v3c1 0 1-1 1-2V7z'/%3E%3C/svg%3E") center/contain no-repeat;animation:cup-drop 1s cubic-bezier(.3,1.6,.5,1) both,cup-glow 1.4s 1s ease-in-out infinite alternate}
+#menu.cupwin .card{animation:cup-flip .7s cubic-bezier(.2,.9,.3,1.2) both}
+#menu.cupout .card{animation:cup-fall .9s cubic-bezier(.3,1.4,.5,1) both;filter:saturate(.35)}
+@keyframes vs-left{from{translate:-60vw 0;opacity:0}}
+@keyframes vs-right{from{translate:60vw 0;opacity:0}}
+@keyframes vs-pop{from{scale:4;opacity:0}}
+@keyframes vs-out{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes cup-drop{from{translate:0 -70vh;rotate:-40deg}}
+@keyframes cup-glow{to{filter:drop-shadow(0 0 18px #ffd21a);scale:1.08}}
+@keyframes cup-flip{from{transform:perspective(900px) rotateY(100deg);opacity:0}}
+@keyframes cup-fall{from{translate:0 -40vh;rotate:-7deg;opacity:0}}
+@media (prefers-reduced-motion:reduce){#vs i,#vs b,#menu[class*=cup] .card,#menu.cupchamp .card::before{animation:none}}
+#club h3{margin:12px 0 4px;font:700 18px var(--display)}#club ol{margin:0 0 10px;padding-left:22px}#nick{width:100%}
 .extra{display:flex;gap:8px;margin:10px 0}
 .extra button{flex:1;min-width:0;border-radius:12px;font:700 18px var(--display)}
 .extra small{display:block;font:500 12px var(--body);opacity:.7}
